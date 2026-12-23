@@ -18,7 +18,7 @@ const { provider } = Astro.props;
   ) : (
     <p class="muted">Inquiry status not confirmed</p>
   )}
-  <h3><a href={`/providers/${provider.slug}`}>{provider.name}</a></h3>
+  <h2><a href={`/providers/${provider.slug}`}>{provider.name}</a></h2>
   <p class="muted">{provider.city?.name ?? 'North Alabama'}{provider.city?.county ? ` · ${provider.city.county}` : ''}</p>
   {provider.summary && <p>{provider.summary}</p>}
   <p class="muted">Last confirmed: {formatConfirmedDate(provider.availability_confirmed_at)}</p>

@@ -4,12 +4,12 @@ import Honeypot from '../../components/Honeypot.astro';
 import { getProviderBySlug } from '../../lib/data/providers';
 import { photoPublicUrl } from '../../lib/supabase/server';
 import { ageGroupLabel, availabilityLabel, formatConfirmedDate, hoursTypeLabel, yesNoUnknown } from '../../lib/format';
-import { breadcrumbJsonLd, providerJsonLd } from '../../lib/seo/jsonld';
+import { breadcrumbJsonLd, providerJsonLd, websiteJsonLd } from '../../lib/seo/jsonld';
 
 const slug = Astro.params.slug ?? '';
 const provider = await getProviderBySlug(slug);
 if (!provider) {
-  return new Response(null, { status: 404, statusText: 'Not Found' });
+  return Astro.rewrite('/404');
 }
 
 const sent = Astro.url.searchParams.get('sent');
@@ -27,6 +27,7 @@ const photos = provider.photos
     noindex: Boolean(provider.isDevSample),
   }}
   jsonLd={[
+    websiteJsonLd(Astro.url.origin),
     breadcrumbJsonLd([
       { name: 'Home', path: '/' },
       { name: 'Directory', path: '/directory' },
@@ -101,14 +102,14 @@ const photos = provider.photos
       <form class="form-card card stack" method="post" action="/api/inquiries">
         <h2>Parent inquiry</h2>
         {provider.isDevSample && <p class="notice">This is a development sample. Inquiry submissions are disabled for sample records.</p>}
-        {sent === 'inquiry' && <p class="success-text">Your inquiry was sent.</p>}
-        {error && <p class="error-text">The form could not be submitted. Check the fields and try again.</p>}
+        {sent === 'inquiry' && <p class="success-text" role="status">Your inquiry was sent.</p>}
+        {error && <p id="inquiry-error" class="error-text" role="alert">The form could not be submitted. Check the fields and try again.</p>}
         <Honeypot />
         <input type="hidden" name="provider_id" value={provider.id} />
         <input type="hidden" name="provider_slug" value={provider.slug} />
         <input type="hidden" name="request_type" value="general" />
-        <label>Your name <input name="parent_name" required maxlength="120" disabled={provider.isDevSample} /></label>
-        <label>Email <input type="email" name="parent_email" required maxlength="254" disabled={provider.isDevSample} /></label>
+        <label>Your name <input name="parent_name" required maxlength="120" disabled={provider.isDevSample} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'inquiry-error' : undefined} /></label>
+        <label>Email <input type="email" name="parent_email" required maxlength="254" disabled={provider.isDevSample} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'inquiry-error' : undefined} /></label>
         <label>Phone <input name="parent_phone" maxlength="40" disabled={provider.isDevSample} /></label>
         <label>
           Child age group
@@ -121,14 +122,14 @@ const photos = provider.photos
           </select>
         </label>
         <label>Desired start date <input type="date" name="desired_start_date" disabled={provider.isDevSample} /></label>
-        <label>Message <textarea name="message" required maxlength="5000" disabled={provider.isDevSample}></textarea></label>
+        <label>Message <textarea name="message" required maxlength="5000" disabled={provider.isDevSample} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'inquiry-error' : undefined}></textarea></label>
         <button type="submit" disabled={provider.isDevSample}>Send inquiry</button>
       </form>
 
       <form class="form-card card stack" method="post" action="/api/inquiries">
         <h2>Request updated availability info</h2>
         <p>Ask the directory team to request a fresh availability update for this listing. This does not change the public status until it is confirmed.</p>
-        {sent === 'availability' && <p class="success-text">Your availability request was sent.</p>}
+        {sent === 'availability' && <p class="success-text" role="status">Your availability request was sent.</p>}
         <Honeypot />
         <input type="hidden" name="provider_id" value={provider.id} />
         <input type="hidden" name="provider_slug" value={provider.slug} />

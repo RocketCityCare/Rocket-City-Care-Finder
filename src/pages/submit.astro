@@ -3,10 +3,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Honeypot from '../components/Honeypot.astro';
 import { getCategories, getCities } from '../lib/data/reference';
 import { AGE_GROUPS } from '../lib/constants';
+import { publicPageJsonLd } from '../lib/seo/jsonld';
 
 const [cities, categories] = await Promise.all([getCities(), getCategories()]);
 const sent = Astro.url.searchParams.get('sent');
 const error = Astro.url.searchParams.get('error');
+const invalid = Boolean(error);
 ---
 <BaseLayout
   meta={{
@@ -14,6 +16,7 @@ const error = Astro.url.searchParams.get('error');
     description: 'Submit a North Alabama childcare program for review. New listings stay hidden until an admin approves them.',
     path: '/submit',
   }}
+  jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'Submit a listing', path: '/submit' }], Astro.url.origin)}
 >
   <section class="page-hero">
     <div class="container grid-2">
@@ -30,13 +33,13 @@ const error = Astro.url.searchParams.get('error');
         </div>
       </div>
       <form class="form-card card stack" method="post" action="/api/providers/submit">
-        {sent && <p class="success-text">Thank you. Your listing was submitted for review and is not public yet.</p>}
-        {error && <p class="error-text">The listing could not be submitted. Check required fields and try again.</p>}
+        {sent && <p class="success-text" role="status">Thank you. Your listing was submitted for review and is not public yet.</p>}
+        {error && <p id="submit-error" class="error-text" role="alert">The listing could not be submitted. Check required fields and try again.</p>}
         <Honeypot />
-        <label>Program name <input name="name" required maxlength="160" /></label>
+        <label>Program name <input name="name" required maxlength="160" aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'submit-error' : undefined} /></label>
         <label>
           City
-          <select name="city_id" required>
+          <select name="city_id" required aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'submit-error' : undefined}>
             <option value="">Select a city</option>
             {cities.data.map((city) => <option value={city.id}>{city.name}</option>)}
           </select>
@@ -58,10 +61,10 @@ const error = Astro.url.searchParams.get('error');
         <label>Street address <input name="address_line1" maxlength="200" /></label>
         <label>ZIP code <input name="zip_code" maxlength="12" /></label>
         <label>Phone <input name="phone" maxlength="40" /></label>
-        <label>Public email <input type="email" name="email" required maxlength="254" /></label>
+        <label>Public email <input type="email" name="email" required maxlength="254" aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'submit-error' : undefined} /></label>
         <label>Website <input type="url" name="website_url" maxlength="300" /></label>
         <label>Hours <input name="hours_text" maxlength="500" /></label>
-        <label>Your email for review updates <input type="email" name="submitted_by_email" required maxlength="254" /></label>
+        <label>Your email for review updates <input type="email" name="submitted_by_email" required maxlength="254" aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'submit-error' : undefined} /></label>
         <button type="submit">Submit for review</button>
       </form>
     </div>

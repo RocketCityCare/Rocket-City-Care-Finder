@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+Astro.response.status = 500;
 ---
 <BaseLayout
   meta={{
@@ -10,10 +12,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }}
 >
   <section class="page-hero">
-    <div class="container card">
+    <div class="container card stack">
       <h1>Something went wrong</h1>
-      <p>The page could not be loaded. Please try again, or return to the directory.</p>
-      <p><a class="button" href="/directory">Open the directory</a></p>
+      <p>The page could not be loaded. Please try again, return to the directory, or contact us if the problem continues.</p>
+      <p>
+        <a class="button" href="/directory">Open the directory</a>
+        <a class="button secondary" href="/">Go home</a>
+        <a class="button secondary" href="/contact">Contact us</a>
+      </p>
     </div>
   </section>
 </BaseLayout>

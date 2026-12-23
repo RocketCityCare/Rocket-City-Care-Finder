@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Honeypot from '../components/Honeypot.astro';
 import { getProviderBySlug } from '../lib/data/providers';
+import { publicPageJsonLd } from '../lib/seo/jsonld';
 
 const slug = Astro.url.searchParams.get('provider') ?? '';
 const provider = slug ? await getProviderBySlug(slug) : null;
@@ -9,6 +10,7 @@ const user = Astro.locals.user;
 const sent = Astro.url.searchParams.get('sent');
 const error = Astro.url.searchParams.get('error');
 const loginHref = `/auth/login?next=${encodeURIComponent(`/claim${slug ? `?provider=${slug}` : ''}`)}`;
+const invalid = Boolean(error);
 ---
 <BaseLayout
   meta={{
@@ -16,6 +18,7 @@ const loginHref = `/auth/login?next=${encodeURIComponent(`/claim${slug ? `?provi
     description: 'Claim an approved Rocket City Care Finder listing after you sign in. Claims are reviewed before ownership changes.',
     path: '/claim',
   }}
+  jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'Claim a listing', path: '/claim' }], Astro.url.origin)}
 >
   <section class="page-hero">
     <div class="container grid-2">
@@ -23,7 +26,7 @@ const loginHref = `/auth/login?next=${encodeURIComponent(`/claim${slug ? `?provi
         <h1>Claim a business listing</h1>
         <p>If your approved program is already listed, you can request ownership. You must sign in first. Claims are stored for review and are never approved automatically.</p>
         {provider && <p>Claiming: <strong>{provider.name}</strong></p>}
-        {!provider && slug && <p class="error-text">That listing could not be found among approved public profiles.</p>}
+        {!provider && slug && <p class="error-text" role="alert">That listing could not be found among approved public profiles.</p>}
       </div>
       {!user ? (
         <div class="card stack">
@@ -35,14 +38,14 @@ const loginHref = `/auth/login?next=${encodeURIComponent(`/claim${slug ? `?provi
         <div class="card"><p class="sample-banner">{provider.sampleBanner}</p><p>Sample listings cannot be claimed.</p></div>
       ) : provider ? (
         <form class="form-card card stack" method="post" action="/api/providers/claim">
-          {sent && <p class="success-text">Your claim was submitted for review.</p>}
-          {error && <p class="error-text">The claim could not be submitted. Check the fields and try again.</p>}
+          {sent && <p class="success-text" role="status">Your claim was submitted for review.</p>}
+          {error && <p id="claim-error" class="error-text" role="alert">The claim could not be submitted. Check the fields and try again.</p>}
           <Honeypot />
           <input type="hidden" name="provider_id" value={provider.id} />
           <input type="hidden" name="provider_slug" value={provider.slug} />
-          <label>Business email <input type="email" name="business_email" required maxlength="254" /></label>
+          <label>Business email <input type="email" name="business_email" required maxlength="254" aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'claim-error' : undefined} /></label>
           <label>Business phone <input name="business_phone" maxlength="40" /></label>
-          <label>How can we verify you represent this program? <textarea name="verification_notes" required minlength="10" maxlength="2000"></textarea></label>
+          <label>How can we verify you represent this program? <textarea name="verification_notes" required minlength="10" maxlength="2000" aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'claim-error' : undefined}></textarea></label>
           <button type="submit">Submit claim</button>
         </form>
       ) : (

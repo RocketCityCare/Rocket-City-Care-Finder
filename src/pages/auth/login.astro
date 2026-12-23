@@ -32,10 +32,10 @@ const errorMessage =
       <h1>Provider login</h1>
       <p>Sign in with the email and password for your provider account. After you sign in you can manage listings, confirm availability, and review parent inquiries.</p>
       <form class="form-card card stack" method="post" action="/api/auth/login">
-        {errorMessage && <p class="error-text" role="alert">{errorMessage}</p>}
+        {errorMessage && <p id="login-error" class="error-text" role="alert">{errorMessage}</p>}
         <input type="hidden" name="next" value={next} />
-        <label>Email <input type="email" name="email" required maxlength="254" autocomplete="username" /></label>
-        <label>Password <input type="password" name="password" required minlength="8" maxlength="200" autocomplete="current-password" /></label>
+        <label>Email <input type="email" name="email" required maxlength="254" autocomplete="username" aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'login-error' : undefined} /></label>
+        <label>Password <input type="password" name="password" required minlength="8" maxlength="200" autocomplete="current-password" aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'login-error' : undefined} /></label>
         <button type="submit">Sign in</button>
       </form>
       <p class="auth-links">

@@ -12,7 +12,10 @@
     "enabled": true
   },
   "vars": {
-    "PUBLIC_SITE_URL": "https://rocketcitycarefinder.com",
+    // Live Workers hostname. After you connect a custom domain, change this to
+    // that domain (for example https://rocketcitycarefinder.com) and redeploy
+    // so canonical URLs, Open Graph tags, and /sitemap.xml stay in sync.
+    "PUBLIC_SITE_URL": "https://rocket-city-care-finder.rocketcitycare.workers.dev",
     "PUBLIC_SUPABASE_URL": "https://ahgglxrgtrvmqwsoelwf.supabase.co",
     "PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_zriUty6EgaeXQwuqxbRfxg_51PgOqW1"
   }

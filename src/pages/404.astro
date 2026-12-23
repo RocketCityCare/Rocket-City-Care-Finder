@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+Astro.response.status = 404;
 ---
 <BaseLayout
   meta={{
@@ -10,12 +12,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }}
 >
   <section class="page-hero">
-    <div class="container card">
+    <div class="container card stack">
       <h1>Page not found</h1>
-      <p>The page you requested is not in the directory. Try the homepage or search approved listings.</p>
+      <p>The page you requested is not in the directory. You can return home, browse approved listings, or contact the directory team.</p>
       <p>
         <a class="button" href="/">Go home</a>
         <a class="button secondary" href="/directory">Open the directory</a>
+        <a class="button secondary" href="/contact">Contact us</a>
       </p>
     </div>
   </section>

@@ -3,16 +3,16 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import DirectoryResults from '../../components/DirectoryResults.astro';
 import { getCityBySlug, isKnownCitySlug } from '../../lib/data/reference';
 import { listApprovedProviders } from '../../lib/data/providers';
-import { breadcrumbJsonLd } from '../../lib/seo/jsonld';
+import { publicPageJsonLd } from '../../lib/seo/jsonld';
 
 const slug = Astro.params.city ?? '';
 if (!isKnownCitySlug(slug)) {
-  return new Response(null, { status: 404, statusText: 'Not Found' });
+  return Astro.rewrite('/404');
 }
 
 const city = await getCityBySlug(slug);
 if (!city) {
-  return new Response(null, { status: 404, statusText: 'Not Found' });
+  return Astro.rewrite('/404');
 }
 
 const results = await listApprovedProviders({ city: slug });
@@ -24,11 +24,11 @@ const results = await listApprovedProviders({ city: slug });
     description: `Browse approved childcare listings in ${city.name}, ${city.county}. Availability and licensing details appear only when they have been confirmed.`,
     path: `/directory/${city.slug}`,
   }}
-  jsonLd={[breadcrumbJsonLd([
+  jsonLd={publicPageJsonLd([
     { name: 'Home', path: '/' },
     { name: 'Directory', path: '/directory' },
     { name: city.name, path: `/directory/${city.slug}` },
-  ], Astro.url.origin)]}
+  ], Astro.url.origin)}
 >
   <section class="page-hero">
     <div class="container">

@@ -21,7 +21,16 @@ export function getSiteUrl(fallbackOrigin?: string): string {
   const configured = getEnv('PUBLIC_SITE_URL');
   if (configured) return configured.replace(/\/$/, '');
   if (fallbackOrigin) return fallbackOrigin.replace(/\/$/, '');
-  return 'https://rocketcitycarefinder.com';
+  return 'https://rocket-city-care-finder.rocketcitycare.workers.dev';
+}
+
+export function getCloudflareAnalyticsToken(): string | undefined {
+  const token = getEnv('PUBLIC_CF_ANALYTICS_TOKEN')?.trim();
+  if (!token) return undefined;
+  // Cloudflare site tokens are public, but reject unexpected characters before
+  // interpolating into the beacon attribute.
+  if (!/^[A-Za-z0-9_-]{8,128}$/.test(token)) return undefined;
+  return token;
 }
 
 export function getSupabaseConfig(): { url: string; anonKey: string } | null {

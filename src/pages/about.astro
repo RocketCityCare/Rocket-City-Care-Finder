@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { publicPageJsonLd } from '../lib/seo/jsonld';
 ---
 <BaseLayout
   meta={{
@@ -7,6 +8,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     description: 'Rocket City Care Finder helps Huntsville, Madison, and North Alabama families search for childcare with a no-fake-listings standard.',
     path: '/about',
   }}
+  jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'About', path: '/about' }], Astro.url.origin)}
 >
   <section class="page-hero">
     <div class="container stack">

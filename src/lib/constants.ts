@@ -58,9 +58,29 @@ export const CORE_PATHS = [
   '/contact',
   '/submit',
   '/claim',
-  '/auth/login',
-  '/auth/register',
 ] as const;
+
+export function isPrivateNoindexPath(pathname: string): boolean {
+  return (
+    pathname === '/auth' ||
+    pathname.startsWith('/auth/') ||
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/') ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname === '/access-restricted'
+  );
+}
+
+export function isSitemapExcludedPath(pathname: string): boolean {
+  return (
+    isPrivateNoindexPath(pathname) ||
+    pathname === '/api' ||
+    pathname.startsWith('/api/') ||
+    pathname === '/404' ||
+    pathname === '/500'
+  );
+}
 
 export const CARE_TYPE_LINKS = [
   { href: '/infant-childcare', label: 'Infant childcare' },

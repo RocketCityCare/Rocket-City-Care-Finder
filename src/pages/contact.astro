@@ -1,9 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Honeypot from '../components/Honeypot.astro';
+import { publicPageJsonLd } from '../lib/seo/jsonld';
 
 const sent = Astro.url.searchParams.get('sent');
 const error = Astro.url.searchParams.get('error');
+const invalid = Boolean(error);
 ---
 <BaseLayout
   meta={{
@@ -11,6 +13,7 @@ const error = Astro.url.searchParams.get('error');
     description: 'Contact Rocket City Care Finder with questions about the North Alabama childcare directory, listing reviews, or corrections.',
     path: '/contact',
   }}
+  jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }], Astro.url.origin)}
 >
   <section class="page-hero">
     <div class="container grid-2">
@@ -19,13 +22,13 @@ const error = Astro.url.searchParams.get('error');
         <p>Send a note about the directory, a listing correction, or a partnership question. Messages are stored for review. Please do not send medical records or other sensitive child information through this form.</p>
       </div>
       <form class="form-card card stack" method="post" action="/api/contact">
-        {sent && <p class="success-text">Thank you. Your message was received.</p>}
-        {error && <p class="error-text">The message could not be sent. Check the fields and try again.</p>}
+        {sent && <p class="success-text" role="status">Thank you. Your message was received.</p>}
+        {error && <p id="contact-error" class="error-text" role="alert">The message could not be sent. Check the fields and try again.</p>}
         <Honeypot />
-        <label>Name <input name="sender_name" required maxlength="120" /></label>
-        <label>Email <input type="email" name="sender_email" required maxlength="254" /></label>
-        <label>Subject <input name="subject" required maxlength="200" /></label>
-        <label>Message <textarea name="message" required maxlength="5000"></textarea></label>
+        <label>Name <input name="sender_name" required maxlength="120" aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'contact-error' : undefined} /></label>
+        <label>Email <input type="email" name="sender_email" required maxlength="254" aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'contact-error' : undefined} /></label>
+        <label>Subject <input name="subject" required maxlength="200" aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'contact-error' : undefined} /></label>
+        <label>Message <textarea name="message" required maxlength="5000" aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? 'contact-error' : undefined}></textarea></label>
         <button type="submit">Send message</button>
       </form>
     </div>
