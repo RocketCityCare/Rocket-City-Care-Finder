@@ -1,9 +1,13 @@
 import type { APIRoute } from 'astro';
 import { createAnonClient, createCookieClient, createServiceClient } from '../../../lib/supabase/server';
 import { slugify } from '../../../lib/format';
+import { checkRateLimit } from '../../../lib/rateLimit';
 import { formDataToObject, honeypotTripped, submitProviderSchema } from '../../../lib/validation';
 
 export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => {
+  const rate = checkRateLimit(request, 'submit', { limit: 6, windowMs: 15 * 60 * 1000 });
+  if (!rate.allowed) return redirect('/submit?error=rate');
+
   const formData = await request.formData();
   const payload = formDataToObject(formData);
   if (honeypotTripped(payload.company_website)) {
@@ -43,7 +47,10 @@ export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => 
     accepting_inquiries: false,
   });
 
-  if (error) return redirect('/submit?error=1');
+  if (error) {
+    const code = error.code === '23505' ? 'duplicate' : '1';
+    return redirect(`/submit?error=${code}`);
+  }
 
   const categoryRows = parsed.data.category_ids.map((category_id) => ({
     provider_id: id,

@@ -1,9 +1,13 @@
 import type { APIRoute } from 'astro';
 import { callbackUrl } from '../../../lib/auth/session';
 import { createCookieClient } from '../../../lib/supabase/server';
+import { checkRateLimit } from '../../../lib/rateLimit';
 import { formDataToObject, registerSchema } from '../../../lib/validation';
 
 export const POST: APIRoute = async ({ request, cookies, redirect, url }) => {
+  const rate = checkRateLimit(request, 'auth-register', { limit: 8, windowMs: 15 * 60 * 1000 });
+  if (!rate.allowed) return redirect('/auth/register?error=rate');
+
   const formData = await request.formData();
   const payload = formDataToObject(formData);
   const parsed = registerSchema.safeParse(payload);

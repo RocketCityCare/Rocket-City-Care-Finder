@@ -40,7 +40,7 @@ const invalid = Boolean(error);
       ) : provider ? (
         <form class="form-card card stack" method="post" action="/api/providers/claim">
           {sent && <p class="success-text" role="status">Your claim was submitted for review.</p>}
-          {error && <p id="claim-error" class="error-text" role="alert">The claim could not be submitted. Check the fields and try again.</p>}
+          {error && <p id="claim-error" class="error-text" role="alert">{error === 'duplicate' ? 'You already have a pending ownership claim for this listing.' : error === 'rate' ? 'Too many claim requests in a short time. Please wait a few minutes and try again.' : 'The claim could not be submitted. Check the fields and try again.'}</p>}
           <Honeypot />
           <input type="hidden" name="provider_id" value={provider.id} />
           <input type="hidden" name="provider_slug" value={provider.slug} />

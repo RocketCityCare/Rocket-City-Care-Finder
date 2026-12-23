@@ -1,8 +1,12 @@
 import type { APIRoute } from 'astro';
 import { createAnonClient } from '../../lib/supabase/server';
+import { checkRateLimit } from '../../lib/rateLimit';
 import { contactSchema, formDataToObject, honeypotTripped } from '../../lib/validation';
 
 export const POST: APIRoute = async ({ request, redirect }) => {
+  const rate = checkRateLimit(request, 'contact', { limit: 8, windowMs: 15 * 60 * 1000 });
+  if (!rate.allowed) return redirect('/contact?error=rate');
+
   const formData = await request.formData();
   const payload = formDataToObject(formData);
   if (honeypotTripped(payload.company_website)) {

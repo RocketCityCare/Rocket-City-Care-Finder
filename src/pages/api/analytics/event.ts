@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+import { isSameOriginRequest } from '../../../lib/admin';
+import { checkRateLimit } from '../../../lib/rateLimit';
 import { createAnonClient } from '../../../lib/supabase/server';
 
 const EVENT_TYPES = new Set(['profile_view', 'website_click', 'phone_click']);
@@ -11,6 +13,15 @@ function json(status: number, body: Record<string, unknown>): Response {
 }
 
 export const POST: APIRoute = async ({ request }) => {
+  if (!isSameOriginRequest(request)) {
+    return json(403, { error: 'Invalid request origin.' });
+  }
+
+  const rate = checkRateLimit(request, 'analytics', { limit: 60, windowMs: 5 * 60 * 1000 });
+  if (!rate.allowed) {
+    return json(429, { error: 'Too many requests.' });
+  }
+
   let payload: { provider_id?: unknown; event_type?: unknown } = {};
   const contentType = request.headers.get('content-type') ?? '';
   try {
@@ -33,7 +44,7 @@ export const POST: APIRoute = async ({ request }) => {
     return json(400, { error: 'A provider id and a supported event type are required.' });
   }
   if (providerId.startsWith('00000000-0000-4000-8000-')) {
-    return json(204, { recorded: false });
+    return new Response(null, { status: 204 });
   }
 
   const client = createAnonClient();

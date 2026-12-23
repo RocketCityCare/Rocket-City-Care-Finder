@@ -12,7 +12,8 @@
     "astro": "astro",
     "check": "astro check",
     "seo:crawl": "node scripts/seo-crawl-check.mjs",
-    "test:billing": "tsx scripts/billing-check.mjs"
+    "test:billing": "tsx scripts/billing-check.mjs",
+    "test:audit": "tsx scripts/qa-security-audit.mjs"
   },
   "dependencies": {
     "@astrojs/check": "0.9.12",

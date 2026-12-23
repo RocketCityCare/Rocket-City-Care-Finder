@@ -1,4 +1,5 @@
 ---
+import { safeJsonLd } from '../lib/security';
 import { buildPageMeta, type PageMeta } from '../lib/seo/metadata';
 
 interface Props {
@@ -25,5 +26,5 @@ const page = buildPageMeta({ ...meta, origin: Astro.url.origin });
 <meta name="twitter:description" content={page.og.description} />
 <meta name="twitter:image" content={page.og.image} />
 {jsonLd.map((entry) => (
-  <script type="application/ld+json" set:html={JSON.stringify(entry)} />
+  <script type="application/ld+json" set:html={safeJsonLd(entry)} />
 ))}
