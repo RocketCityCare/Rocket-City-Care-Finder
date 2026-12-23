@@ -10,7 +10,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   'X-DNS-Prefetch-Control': 'off',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Content-Security-Policy':
-    "default-src 'self'; img-src 'self' data: https://ahgglxrgtrvmqwsoelwf.supabase.co; connect-src 'self' https://ahgglxrgtrvmqwsoelwf.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "default-src 'self'; img-src 'self' data: https://ahgglxrgtrvmqwsoelwf.supabase.co; connect-src 'self' https://ahgglxrgtrvmqwsoelwf.supabase.co https://cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
 };
 
 function applySecurityHeaders(response: Response): Response {

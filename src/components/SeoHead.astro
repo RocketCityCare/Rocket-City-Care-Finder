@@ -13,7 +13,7 @@ const page = buildPageMeta({ ...meta, origin: Astro.url.origin });
 <title>{page.title}</title>
 <meta name="description" content={page.description} />
 <link rel="canonical" href={page.canonical} />
-{page.noindex && <meta name="robots" content="noindex,nofollow" />}
+<meta name="robots" content={page.robots} />
 <meta property="og:title" content={page.og.title} />
 <meta property="og:description" content={page.og.description} />
 <meta property="og:url" content={page.og.url} />
@@ -23,6 +23,7 @@ const page = buildPageMeta({ ...meta, origin: Astro.url.origin });
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={page.og.title} />
 <meta name="twitter:description" content={page.og.description} />
+<meta name="twitter:image" content={page.og.image} />
 {jsonLd.map((entry) => (
   <script type="application/ld+json" set:html={JSON.stringify(entry)} />
 ))}

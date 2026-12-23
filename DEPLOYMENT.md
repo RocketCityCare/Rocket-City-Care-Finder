@@ -1,17 +1,19 @@
-# Deploy Rocket City Care Finder to Cloudflare
+# Owner Launch Handbook
 
-This site is built for Cloudflare Workers using Astro and Wrangler. You do not need a paid API.
+This handbook is for the person who owns Rocket City Care Finder. You do not need a paid API, a paid analytics plan, or a custom domain to launch.
 
-## Before you start
+The live site currently uses this free Cloudflare address:
 
-You need:
+`https://rocket-city-care-finder.rocketcitycare.workers.dev`
+
+Never put `SUPABASE_SERVICE_ROLE_KEY` in a `PUBLIC_` variable, in Git, in `wrangler.jsonc`, or in browser code.
+
+## What you need
 
 - A free Cloudflare account
 - Node.js 22 or newer
 - The public Supabase URL and publishable/anon key
 - Optional but recommended: the Supabase **service role** key, stored only as a Cloudflare secret, so public listing submissions can save category rows
-
-Never put the service role key in a `PUBLIC_` variable, in Git, or in browser code.
 
 ## 1. Install and build locally
 
@@ -23,7 +25,7 @@ cp .env.example .env
 Edit `.env` and set:
 
 ```bash
-PUBLIC_SITE_URL=https://YOUR-WORKER-OR-DOMAIN
+PUBLIC_SITE_URL=https://rocket-city-care-finder.rocketcitycare.workers.dev
 PUBLIC_SUPABASE_URL=https://ahgglxrgtrvmqwsoelwf.supabase.co
 PUBLIC_SUPABASE_ANON_KEY=your_publishable_or_anon_key
 PUBLIC_ENABLE_DEV_SAMPLES=false
@@ -47,13 +49,11 @@ Follow the browser prompt.
 
 ## 3. Add production variables
 
-`wrangler.jsonc` already includes the public values `PUBLIC_SITE_URL`, `PUBLIC_SUPABASE_URL`, and `PUBLIC_SUPABASE_ANON_KEY` so Cloudflare Git deploys keep those runtime variables. The service role key is a secret and must never be placed in `wrangler.jsonc`:
+`wrangler.jsonc` already includes the public values `PUBLIC_SITE_URL`, `PUBLIC_SUPABASE_URL`, and `PUBLIC_SUPABASE_ANON_KEY`, plus the existing `SESSION` KV and `IMAGES` bindings needed for Cloudflare preview deploys. The service role key is a secret and must never be placed in `wrangler.jsonc`:
 
 ```bash
 npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 ```
-
-Also set `PUBLIC_SITE_URL` to the final site address, for example `https://rocketcitycarefinder.com`.
 
 If you prefer the dashboard: open the Worker → Settings → Variables and Secrets, then add the same names.
 
@@ -74,22 +74,22 @@ Open these addresses on the deployed hostname:
 - `/directory/huntsville`
 - `/sitemap.xml`
 - `/robots.txt`
+- `/auth/register`
+- `/auth/login`
 
 Confirm that:
 
 - the directory does not show development sample banners
 - empty search results stay empty instead of showing invented businesses
+- `/sitemap.xml` lists public pages only, using `https://rocket-city-care-finder.rocketcitycare.workers.dev`
+- `/robots.txt` disallows `/admin`, `/dashboard`, `/auth`, and `/api`
 - contact, submit, and inquiry forms can be sent
 
-## 6. Optional custom domain
-
-In the Cloudflare dashboard, open the Worker, then add your domain under **Custom Domains**. After DNS is active, update `PUBLIC_SITE_URL` to that domain and deploy again so canonical URLs and the sitemap match.
-
-## Promoting Your Account to Admin
+## 6. Create your owner account and become Admin
 
 Administrator pages such as `/admin` stay closed until your account role is `admin`. New accounts always start as providers.
 
-1. Open `/auth/register` on the live site and create the owner account with your own email and password.
+1. Open `/auth/register` on the live site and create **your own** account with your email and password.
 2. Confirm the email if Supabase asks you to, then sign in once so the profile row exists.
 3. In the Supabase dashboard, open **SQL Editor**.
 4. Find your user id: open **Authentication → Users**, copy the UUID for your email, or run `select id, email, role from public.profiles;`
@@ -102,6 +102,45 @@ update public.profiles set role = 'admin' where id = 'YOUR-USER-UUID';
 6. Sign out and sign back in, then open `/admin`. The **Admin** link appears in the site header only for administrator accounts.
 
 Do not put admin emails, passwords, or the Supabase service role key in website code or `wrangler.jsonc`. Admin reads and changes use the signed-in admin session, and the database still checks `private.is_admin()`.
+
+## 7. Approve your first real Huntsville or Madison providers
+
+Only publish real programs. Do not invent businesses, reviews, ratings, licensing status, or openings.
+
+1. Ask a real Huntsville or Madison provider to submit a listing at `/submit`, or submit it yourself after you have confirmed the details with them.
+2. Sign in as Admin and open `/admin/listings`.
+3. Review the pending listing. Approve it only if the business is real and the submitted details match what the provider confirmed.
+4. After approval, the listing appears in `/directory`, on the matching city page such as `/directory/huntsville` or `/directory/madison`, and on its public profile.
+5. Ask the provider to sign in, open the dashboard, and use **Confirm Availability**. Availability stays “not yet confirmed” until a provider or admin records a real confirmation.
+6. If a provider already has an approved listing, they can claim it from the public profile. Review claims at `/admin/claims`. Ownership never changes automatically.
+
+If a field is unknown, leave it unconfirmed. Empty search results should stay empty.
+
+## 8. Enable free Cloudflare Web Analytics
+
+Cloudflare Web Analytics is free, uses no cookies, and is optional.
+
+1. In the Cloudflare dashboard, open **Analytics & logs → Web Analytics**.
+2. Add a site for `rocket-city-care-finder.rocketcitycare.workers.dev` (or your custom domain later).
+3. Copy the site token. This token is public; it is not the Supabase service role key.
+4. Add it as a Worker variable named `PUBLIC_CF_ANALYTICS_TOKEN`.
+5. Redeploy, or wait for the next deploy.
+
+When `PUBLIC_CF_ANALYTICS_TOKEN` is set, the site loads Cloudflare’s lightweight beacon. When it is unset, the site renders no analytics script.
+
+You can also put the token in `.env` for local preview. Leave it blank if you do not want analytics yet.
+
+## 9. Connect a custom domain later
+
+You can launch on the free Workers address first.
+
+1. In the Cloudflare dashboard, open the Worker, then add your domain under **Custom Domains**.
+2. Wait until DNS is active and the custom domain opens the site.
+3. Update `PUBLIC_SITE_URL` in `wrangler.jsonc` to that domain, for example `https://rocketcitycarefinder.com`.
+4. Deploy again so canonical URLs, Open Graph tags, `/sitemap.xml`, and `/robots.txt` match the custom domain.
+5. If you enabled Web Analytics, add the custom domain in the Web Analytics site settings as well.
+
+Until that change is deployed, keep `PUBLIC_SITE_URL` set to `https://rocket-city-care-finder.rocketcitycare.workers.dev`.
 
 ## Local production preview
 

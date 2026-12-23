@@ -13,7 +13,7 @@ if (!supabase || !user) {
 
 const listing = await getOwnedListing(supabase, listingId, user.id);
 if (!listing) {
-  return new Response('Listing not found', { status: 404 });
+  return Astro.rewrite('/404');
 }
 
 const saved = Astro.url.searchParams.get('saved');
@@ -39,10 +39,10 @@ const error = Astro.url.searchParams.get('error');
 
   <form class="form-card card stack" method="post" action={`/api/dashboard/listings/${listing.id}/availability`}>
     {saved && <p class="success-text" role="status">Availability confirmed and saved.</p>}
-    {error && <p class="error-text" role="alert">Availability could not be saved. Try again.</p>}
+    {error && <p id="availability-error" class="error-text" role="alert">Availability could not be saved. Try again.</p>}
     <label>
       Availability status
-      <select name="availability" required>
+      <select name="availability" required aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'availability-error' : undefined}>
         <option value="openings_now" selected={listing.availability === 'openings_now'}>Openings now</option>
         <option value="waitlist" selected={listing.availability === 'waitlist'}>Waitlist</option>
         <option value="full" selected={listing.availability === 'full'}>Currently full</option>

@@ -24,6 +24,7 @@ export function buildPageMeta(meta: PageMeta) {
     description: meta.description,
     canonical,
     noindex: Boolean(meta.noindex),
+    robots: meta.noindex ? 'noindex, nofollow' : 'index, follow',
     og: {
       title,
       description: meta.description,

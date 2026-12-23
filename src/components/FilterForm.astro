@@ -12,8 +12,8 @@ interface Props {
 const { cities, categories, filters, action = '/directory' } = Astro.props;
 ---
 
-<form class="card stack" method="get" action={action}>
-  <h2>Filter providers</h2>
+<form class="card stack" method="get" action={action} aria-labelledby="directory-filters-heading">
+  <h2 id="directory-filters-heading">Filter providers</h2>
   <label>
     Keyword
     <input type="search" name="q" value={filters.q ?? ''} placeholder="Program name or keyword" />

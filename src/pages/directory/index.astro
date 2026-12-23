@@ -4,7 +4,7 @@ import FilterForm from '../../components/FilterForm.astro';
 import DirectoryResults from '../../components/DirectoryResults.astro';
 import { getCategories, getCities } from '../../lib/data/reference';
 import { listApprovedProviders, parseDirectoryFilters } from '../../lib/data/providers';
-import { breadcrumbJsonLd } from '../../lib/seo/jsonld';
+import { publicPageJsonLd } from '../../lib/seo/jsonld';
 
 const filters = parseDirectoryFilters(Astro.url.searchParams);
 const [cities, categories, results] = await Promise.all([
@@ -20,7 +20,7 @@ const [cities, categories, results] = await Promise.all([
     description: 'Browse approved childcare providers in Huntsville, Madison, and North Alabama. Filter by city, type, age group, hours, subsidy, and confirmed inquiry status.',
     path: '/directory',
   }}
-  jsonLd={[breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Directory', path: '/directory' }], Astro.url.origin)]}
+  jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'Directory', path: '/directory' }], Astro.url.origin)}
 >
   <section class="page-hero">
     <div class="container">

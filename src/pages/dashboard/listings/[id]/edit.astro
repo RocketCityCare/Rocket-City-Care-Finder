@@ -13,7 +13,7 @@ if (!supabase || !user) {
 
 const listing = await getOwnedListing(supabase, listingId, user.id);
 if (!listing) {
-  return new Response('Listing not found', { status: 404 });
+  return Astro.rewrite('/404');
 }
 
 const [{ data: categoryRows }, cities, categories] = await Promise.all([
@@ -46,8 +46,8 @@ function triValue(value: boolean | null): string {
 
   <form class="form-card card stack" method="post" action={`/api/dashboard/listings/${listing.id}/edit`}>
     {saved && <p class="success-text" role="status">Listing details saved.</p>}
-    {error && <p class="error-text" role="alert">The listing could not be saved. Check required fields and try again.</p>}
-    <label>Program name <input name="name" required maxlength="160" value={listing.name} /></label>
+    {error && <p id="edit-error" class="error-text" role="alert">The listing could not be saved. Check required fields and try again.</p>}
+    <label>Program name <input name="name" required maxlength="160" value={listing.name} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'edit-error' : undefined} /></label>
     <label>
       City
       <select name="city_id" required>

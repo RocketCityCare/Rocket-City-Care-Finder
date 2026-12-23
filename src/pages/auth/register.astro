@@ -40,11 +40,11 @@ const errorMessage =
         <p class="success-text" role="status">Check your email for a confirmation link. After you confirm, you can sign in and open your dashboard.</p>
       )}
       <form class="form-card card stack" method="post" action="/api/auth/register">
-        {errorMessage && <p class="error-text" role="alert">{errorMessage}</p>}
-        <label>Full name <input name="full_name" required minlength="2" maxlength="120" autocomplete="name" /></label>
-        <label>Email <input type="email" name="email" required maxlength="254" autocomplete="email" /></label>
-        <label>Password <input type="password" name="password" required minlength="8" maxlength="200" autocomplete="new-password" /></label>
-        <label>Confirm password <input type="password" name="confirm_password" required minlength="8" maxlength="200" autocomplete="new-password" /></label>
+        {errorMessage && <p id="register-error" class="error-text" role="alert">{errorMessage}</p>}
+        <label>Full name <input name="full_name" required minlength="2" maxlength="120" autocomplete="name" aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'register-error' : undefined} /></label>
+        <label>Email <input type="email" name="email" required maxlength="254" autocomplete="email" aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'register-error' : undefined} /></label>
+        <label>Password <input type="password" name="password" required minlength="8" maxlength="200" autocomplete="new-password" aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'register-error' : undefined} /></label>
+        <label>Confirm password <input type="password" name="confirm_password" required minlength="8" maxlength="200" autocomplete="new-password" aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'register-error' : undefined} /></label>
         <button type="submit">Create account</button>
       </form>
       <p class="auth-links">

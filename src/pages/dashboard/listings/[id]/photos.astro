@@ -12,7 +12,7 @@ if (!supabase || !user) {
 
 const listing = await getOwnedListing(supabase, listingId, user.id);
 if (!listing) {
-  return new Response('Listing not found', { status: 404 });
+  return Astro.rewrite('/404');
 }
 
 const { data } = await supabase
@@ -48,12 +48,12 @@ const errorMessage =
   </Fragment>
 
   {saved && <p class="success-text" role="status">Photos updated.</p>}
-  {errorMessage && <p class="error-text" role="alert">{errorMessage}</p>}
+  {errorMessage && <p id="photo-error" class="error-text" role="alert">{errorMessage}</p>}
 
   <form class="form-card card stack" method="post" action={`/api/dashboard/listings/${listing.id}/photos`} enctype="multipart/form-data">
     <input type="hidden" name="action" value="upload" />
-    <label>Photo <input id="photo-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required /></label>
-    <label>Alt text <input name="alt_text" required maxlength="160" placeholder="Describe the photo" /></label>
+    <label>Photo <input id="photo-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'photo-error' : undefined} /></label>
+    <label>Alt text <input name="alt_text" required maxlength="160" placeholder="Describe the photo" aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'photo-error' : undefined} /></label>
     <label class="checkbox-row"><input type="checkbox" name="is_primary" value="true" /> Use as cover photo</label>
     <button type="submit">Upload photo</button>
   </form>

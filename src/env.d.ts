@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_SUPABASE_URL?: string;
   readonly PUBLIC_SUPABASE_ANON_KEY?: string;
   readonly PUBLIC_ENABLE_DEV_SAMPLES?: string;
+  readonly PUBLIC_CF_ANALYTICS_TOKEN?: string;
   readonly SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 

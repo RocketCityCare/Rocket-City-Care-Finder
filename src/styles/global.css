@@ -19,7 +19,8 @@
   --slate-muted: #3e4c59;
   --line: #e4d9c8;
   --danger: #9b2c2c;
-  --focus: #c59b43;
+  --focus: #12281e;
+  --focus-on-dark: #f3e6c4;
   --shadow: 0 18px 40px rgba(27, 67, 50, 0.08);
   --radius: 1.25rem;
   --max: 72rem;
@@ -67,6 +68,23 @@ a:hover {
 }
 
 :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.site-footer :focus-visible,
+.button:focus-visible,
+button[type='submit']:focus-visible,
+.nav-desktop a.button:focus-visible,
+.dashboard-nav a[aria-current='page']:focus-visible {
+  outline-color: var(--focus-on-dark);
+}
+
+main:focus {
+  outline: none;
+}
+
+main:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -435,8 +453,15 @@ button[type='submit'] {
 }
 
 .site-footer h2 {
-  color: var(--gold);
+  color: #f3e6c4;
   font-size: 1.1rem;
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
 }
 
 .filter-layout {

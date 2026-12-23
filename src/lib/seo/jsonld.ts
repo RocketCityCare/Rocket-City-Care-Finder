@@ -42,25 +42,37 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[], origin
   };
 }
 
+export function publicPageJsonLd(
+  breadcrumbs: { name: string; path: string }[],
+  origin?: string,
+) {
+  return [websiteJsonLd(origin), breadcrumbJsonLd(breadcrumbs, origin)];
+}
+
 export function providerJsonLd(provider: ProviderRecord, origin?: string) {
   const url = absoluteUrl(`/providers/${provider.slug}`, origin);
-  return {
+  const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': ['ChildCare', 'LocalBusiness'],
     name: provider.name,
     url,
     description: provider.summary ?? provider.description ?? `${provider.name} listing on ${SITE_NAME}.`,
-    address: provider.address_line1
-      ? {
-          '@type': 'PostalAddress',
-          streetAddress: provider.address_line1,
-          addressLocality: provider.city?.name,
-          addressRegion: provider.city?.state ?? 'AL',
-          postalCode: provider.zip_code ?? undefined,
-          addressCountry: 'US',
-        }
-      : undefined,
-    telephone: provider.phone ?? undefined,
-    email: provider.email ?? undefined,
   };
+
+  if (provider.address_line1) {
+    data.address = {
+      '@type': 'PostalAddress',
+      streetAddress: provider.address_line1,
+      addressLocality: provider.city?.name,
+      addressRegion: provider.city?.state ?? 'AL',
+      postalCode: provider.zip_code ?? undefined,
+      addressCountry: 'US',
+    };
+  }
+  if (provider.phone) data.telephone = provider.phone;
+  if (provider.email) data.email = provider.email;
+  if (provider.website_url) data.sameAs = provider.website_url;
+  if (provider.hours_text) data.openingHours = provider.hours_text;
+
+  return data;
 }
