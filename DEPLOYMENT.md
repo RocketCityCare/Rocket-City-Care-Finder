@@ -47,7 +47,7 @@ Follow the browser prompt.
 
 ## 3. Add production variables
 
-`wrangler.jsonc` already includes the public values `PUBLIC_SITE_URL`, `PUBLIC_SUPABASE_URL`, and `PUBLIC_SUPABASE_ANON_KEY` so Cloudflare Git deploys keep those runtime variables. The service role key is a secret and must never be placed in `wrangler.jsonc`:
+`wrangler.jsonc` already includes the public values `PUBLIC_SITE_URL`, `PUBLIC_SUPABASE_URL`, and `PUBLIC_SUPABASE_ANON_KEY`, plus the existing `SESSION` KV namespace and `IMAGES` binding, so Cloudflare Git deploys keep those runtime settings. The service role key is a secret and must never be placed in `wrangler.jsonc`:
 
 ```bash
 npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
