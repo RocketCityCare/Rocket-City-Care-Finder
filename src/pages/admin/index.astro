@@ -1,0 +1,120 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { actorLabel, asSingle, type AdminProfile } from '../../lib/admin';
+import { displayName } from '../../lib/auth/session';
+import { formatDateTime } from '../../lib/format';
+
+const supabase = Astro.locals.supabase;
+const user = Astro.locals.user;
+const profile = Astro.locals.profile;
+
+if (!supabase || !user || !Astro.locals.isAdmin) {
+  return Astro.redirect('/auth/login?next=%2Fadmin');
+}
+
+const now = new Date().toISOString();
+const [
+  pendingListings,
+  pendingClaims,
+  featuredActive,
+  unreadMessages,
+  totalMessages,
+  approvedProviders,
+  auditPreview,
+] = await Promise.all([
+  supabase.from('providers').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+  supabase.from('listing_claims').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+  supabase
+    .from('featured_placements')
+    .select('id', { count: 'exact', head: true })
+    .eq('is_active', true)
+    .lte('starts_at', now)
+    .gte('ends_at', now),
+  supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('is_read', false),
+  supabase.from('contact_messages').select('id', { count: 'exact', head: true }),
+  supabase.from('providers').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+  supabase
+    .from('admin_audit_log')
+    .select('id, action, target_table, target_id, details, created_at, admin_id, profiles ( id, email, full_name, phone, role )')
+    .order('created_at', { ascending: false })
+    .limit(10),
+]);
+
+const recentAudit = auditPreview.data ?? [];
+---
+<AdminLayout
+  meta={{
+    title: 'Administrator dashboard',
+    description: 'Review pending listings, claims, featured placements, contact messages, and the audit log.',
+    path: '/admin',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Administrator overview</h1>
+    <p class="muted">{displayName(user, profile)} · {user.email}</p>
+    <p>Counts come from the live directory database. Empty queues stay empty until real submissions arrive.</p>
+  </Fragment>
+
+  <div class="admin-stats">
+    <article class="card">
+      <h2>Pending listings</h2>
+      <p class="stat-value">{pendingListings.count ?? 0}</p>
+      <p><a href="/admin/listings">Open listing queue</a></p>
+    </article>
+    <article class="card">
+      <h2>Pending claims</h2>
+      <p class="stat-value">{pendingClaims.count ?? 0}</p>
+      <p><a href="/admin/claims">Open claim queue</a></p>
+    </article>
+    <article class="card">
+      <h2>Active featured</h2>
+      <p class="stat-value">{featuredActive.count ?? 0}</p>
+      <p><a href="/admin/featured">Manage featured placements</a></p>
+    </article>
+    <article class="card">
+      <h2>Contact messages</h2>
+      <p class="stat-value">{unreadMessages.count ?? 0} unread / {totalMessages.count ?? 0} total</p>
+      <p><a href="/admin/messages">Open inbox</a></p>
+    </article>
+    <article class="card">
+      <h2>Approved providers</h2>
+      <p class="stat-value">{approvedProviders.count ?? 0}</p>
+      <p><a href="/admin/listings?status=approved">View approved listings</a></p>
+    </article>
+  </div>
+
+  <div class="stack">
+    <h2>Moderation queues</h2>
+    <div class="pill-row">
+      <a class="pill" href="/admin/listings">Listing approval</a>
+      <a class="pill" href="/admin/claims">Claim verification</a>
+      <a class="pill" href="/admin/featured">Featured listings</a>
+      <a class="pill" href="/admin/messages">Contact messages</a>
+      <a class="pill" href="/admin/audit">Audit log</a>
+    </div>
+  </div>
+
+  <div class="stack" style="margin-top: 1.5rem;">
+    <h2>Recent audit log</h2>
+    {recentAudit.length === 0 ? (
+      <div class="empty-state card">
+        <p>No administrator actions have been recorded yet.</p>
+      </div>
+    ) : (
+      recentAudit.map((entry) => {
+        const actor = asSingle(entry.profiles as AdminProfile | AdminProfile[] | null);
+        return (
+          <article class="card stack">
+            <div class="listing-heading">
+              <h3>{entry.action}</h3>
+              <span class="badge">{formatDateTime(entry.created_at)}</span>
+            </div>
+            <p>Actor: {actorLabel(actor, entry.admin_id)}</p>
+            <p class="muted">{entry.target_table} · {entry.target_id}</p>
+          </article>
+        );
+      })
+    )}
+    <p><a href="/admin/audit">View the full audit log</a></p>
+  </div>
+</AdminLayout>

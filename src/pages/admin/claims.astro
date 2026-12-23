@@ -1,0 +1,120 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminFlash from '../../components/AdminFlash.astro';
+import { asSingle, claimStatusFilter, type AdminProfile } from '../../lib/admin';
+import { claimStatusLabel, listingStatusLabel } from '../../lib/dashboard';
+import { formatDateTime } from '../../lib/format';
+import type { Tables } from '../../lib/supabase/types';
+
+const supabase = Astro.locals.supabase;
+if (!supabase || !Astro.locals.user || !Astro.locals.isAdmin) {
+  return Astro.redirect('/auth/login?next=%2Fadmin%2Fclaims');
+}
+
+const status = claimStatusFilter(Astro.url.searchParams.get('status'));
+const saved = Astro.url.searchParams.get('saved');
+const error = Astro.url.searchParams.get('error');
+
+let query = supabase
+  .from('listing_claims')
+  .select(`
+    *,
+    providers ( id, name, slug, status, owner_id, cities ( name ) ),
+    claimant:profiles!listing_claims_claimant_id_fkey ( id, email, full_name, phone, role )
+  `)
+  .order('created_at', { ascending: false });
+
+if (status !== 'all') query = query.eq('status', status);
+
+const { data, error: loadError } = await query;
+const claims = data ?? [];
+
+const tabs = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'all', label: 'All' },
+] as const;
+---
+<AdminLayout
+  meta={{
+    title: 'Listing claim verification',
+    description: 'Approve or reject provider claims for existing directory listings.',
+    path: '/admin/claims',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Listing claim verification</h1>
+    <p>Approving a claim assigns the listing to the registered claimant so it appears in that provider’s dashboard.</p>
+  </Fragment>
+
+  <AdminFlash saved={saved} error={error} />
+  {loadError && <p class="error-text" role="alert">Claims could not be loaded from the database.</p>}
+
+  <nav class="dashboard-nav" aria-label="Claim status">
+    {tabs.map((tab) => (
+      <a href={`/admin/claims?status=${tab.value}`} aria-current={status === tab.value ? 'page' : undefined}>{tab.label}</a>
+    ))}
+  </nav>
+
+  {claims.length === 0 ? (
+    <div class="empty-state card">
+      <h2>No claims in this view</h2>
+      <p>Signed-in providers can request ownership of an approved listing. Those requests wait here for review.</p>
+    </div>
+  ) : (
+    <div class="stack">
+      {claims.map((claim) => {
+        const listing = asSingle(claim.providers as (Tables<'providers'> & { cities: { name: string } | { name: string }[] | null }) | Array<Tables<'providers'> & { cities: { name: string } | { name: string }[] | null }> | null);
+        const city = listing ? asSingle(listing.cities) : null;
+        const claimant = asSingle(claim.claimant as AdminProfile | AdminProfile[] | null);
+        return (
+          <article class="card stack">
+            <div class="listing-heading">
+              <h2>{listing?.name ?? 'Listing claim'}</h2>
+              <span class="badge">{claimStatusLabel(claim.status)}</span>
+            </div>
+            <p class="muted">Submitted {formatDateTime(claim.created_at)}</p>
+            <dl class="admin-details">
+              <div><dt>Claimant name</dt><dd>{claimant?.full_name ?? 'Not recorded'}</dd></div>
+              <div><dt>Claimant account email</dt><dd>{claimant?.email ?? 'No registered profile found'}</dd></div>
+              <div><dt>Claimant phone</dt><dd>{claimant?.phone ?? claim.business_phone ?? 'Not provided'}</dd></div>
+              <div><dt>Business email</dt><dd>{claim.business_email}</dd></div>
+              <div><dt>Business phone</dt><dd>{claim.business_phone ?? 'Not provided'}</dd></div>
+              <div><dt>Registered user</dt><dd>{claimant ? `Linked to ${claimant.email}` : 'claimant_id is not linked to a readable profile'}</dd></div>
+              <div><dt>Target listing</dt><dd>{listing ? `${listing.name}${city?.name ? ` · ${city.name}` : ''}` : claim.provider_id}</dd></div>
+              <div><dt>Listing status</dt><dd>{listing ? listingStatusLabel(listing.status) : 'Unknown'}</dd></div>
+              <div><dt>Current owner</dt><dd>{listing?.owner_id ?? 'Unowned'}</dd></div>
+            </dl>
+            <p><strong>Verification note:</strong> {claim.verification_notes}</p>
+            {claim.reviewed_at && <p class="muted">Reviewed {formatDateTime(claim.reviewed_at)}</p>}
+            {listing?.slug && listing.status === 'approved' && (
+              <p><a href={`/providers/${listing.slug}`}>View public listing</a></p>
+            )}
+
+            {claim.status === 'pending' && (
+              <div class="admin-actions">
+                <form method="post" action="/api/admin/claims">
+                  <input type="hidden" name="claim_id" value={claim.id} />
+                  <input type="hidden" name="action" value="approve" />
+                  <input type="hidden" name="return_status" value={status} />
+                  <button type="submit">Approve claim</button>
+                </form>
+                <form method="post" action="/api/admin/claims" class="stack">
+                  <input type="hidden" name="claim_id" value={claim.id} />
+                  <input type="hidden" name="action" value="reject" />
+                  <input type="hidden" name="return_status" value={status} />
+                  <label>
+                    Rejection note
+                    <input name="review_note" maxlength="2000" />
+                  </label>
+                  <button class="button secondary" type="submit">Reject claim</button>
+                </form>
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </div>
+  )}
+</AdminLayout>

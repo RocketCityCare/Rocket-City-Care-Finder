@@ -58,6 +58,28 @@ const PROVIDER_SELECT = `
   provider_photos (*)
 `;
 
+async function activeFeaturedProviderIds(client: NonNullable<ReturnType<typeof createAnonClient>>): Promise<Set<string>> {
+  const now = new Date().toISOString();
+  const { data, error } = await client
+    .from('featured_placements')
+    .select('provider_id')
+    .eq('is_active', true)
+    .lte('starts_at', now)
+    .gte('ends_at', now);
+  if (error || !data) return new Set();
+  return new Set(data.map((row) => row.provider_id));
+}
+
+function withFeaturedPriority(providers: ProviderRecord[], featuredIds: Set<string>): ProviderRecord[] {
+  return providers
+    .map((provider) => ({ ...provider, isFeatured: featuredIds.has(provider.id) }))
+    .sort((left, right) => {
+      const featuredDelta = Number(Boolean(right.isFeatured)) - Number(Boolean(left.isFeatured));
+      if (featuredDelta !== 0) return featuredDelta;
+      return left.name.localeCompare(right.name);
+    });
+}
+
 export async function listApprovedProviders(filters: DirectoryFilters = {}): Promise<{
   providers: ProviderRecord[];
   configured: boolean;
@@ -106,6 +128,9 @@ export async function listApprovedProviders(filters: DirectoryFilters = {}): Pro
       : [];
   }
 
+  const featuredIds = await activeFeaturedProviderIds(client);
+  providers = withFeaturedPriority(providers, featuredIds);
+
   const liveSlugs = new Set(providers.map((item) => item.slug));
   const extraSamples = samples.filter((item) => !liveSlugs.has(item.slug));
   return { providers: [...extraSamples, ...providers], configured: true, error: null };
@@ -124,7 +149,9 @@ export async function getProviderBySlug(slug: string): Promise<ProviderRecord | 
     .maybeSingle();
 
   if (error || !data) return sample;
-  return mapProvider(data as unknown as ProviderJoinRow);
+  const provider = mapProvider(data as unknown as ProviderJoinRow);
+  const featuredIds = await activeFeaturedProviderIds(client);
+  return { ...provider, isFeatured: featuredIds.has(provider.id) };
 }
 
 export async function listFeaturedProviders(): Promise<ProviderRecord[]> {
@@ -148,7 +175,7 @@ export async function listFeaturedProviders(): Promise<ProviderRecord[]> {
     .in('id', ids);
 
   if (providerError || !providers) return [];
-  return (providers as unknown as ProviderJoinRow[]).map(mapProvider);
+  return (providers as unknown as ProviderJoinRow[]).map((row) => ({ ...mapProvider(row), isFeatured: true }));
 }
 
 export async function listApprovedProviderSlugs(): Promise<string[]> {

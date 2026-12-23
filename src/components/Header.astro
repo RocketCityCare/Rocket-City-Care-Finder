@@ -1,6 +1,7 @@
 ---
 const path = Astro.url.pathname;
 const user = Astro.locals.user;
+const isAdmin = Astro.locals.isAdmin === true;
 const links = [
   { href: '/directory', label: 'Directory' },
   { href: '/about', label: 'About' },
@@ -25,6 +26,9 @@ const links = [
       {user ? (
         <>
           <a href="/dashboard" aria-current={path.startsWith('/dashboard') ? 'page' : undefined}>Dashboard</a>
+          {isAdmin && (
+            <a href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined}>Admin</a>
+          )}
           <form method="post" action="/auth/logout">
             <button class="nav-signout" type="submit">Sign out</button>
           </form>
@@ -47,6 +51,7 @@ const links = [
       {user ? (
         <>
           <a href="/dashboard">Dashboard</a>
+          {isAdmin && <a href="/admin">Admin</a>}
           <form method="post" action="/auth/logout">
             <button class="nav-signout" type="submit">Sign out</button>
           </form>
