@@ -6,7 +6,9 @@ The live site currently uses this free Cloudflare address:
 
 `https://rocket-city-care-finder.rocketcitycare.workers.dev`
 
-Never put `SUPABASE_SERVICE_ROLE_KEY` in a `PUBLIC_` variable, in Git, in `wrangler.jsonc`, or in browser code.
+Never put `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY`, or `STRIPE_WEBHOOK_SECRET` in a `PUBLIC_` variable, in Git, in `wrangler.jsonc`, or in browser code.
+
+The site launches in **Free Launch Mode**. Paid Featured and Premium plans stay closed until you follow [BILLING_SETUP.md](./BILLING_SETUP.md).
 
 ## What you need
 
@@ -163,6 +165,18 @@ You can launch on the free Workers address first.
 5. If you enabled Web Analytics, add the custom domain in the Web Analytics site settings as well.
 
 Until that change is deployed, keep `PUBLIC_SITE_URL` set to `https://rocket-city-care-finder.rocketcitycare.workers.dev`.
+
+## 11. Turn on paid subscriptions later
+
+Leave billing off until the free directory is working.
+
+1. Apply `supabase/migrations/008_monetization_stripe_billing.sql` if it is not already applied.
+2. Follow [BILLING_SETUP.md](./BILLING_SETUP.md) to create Stripe Test Mode products, a webhook, and Cloudflare secrets.
+3. Keep `STRIPE_MODE=test` until checkout, payment failure, and cancellation have been tested with Stripe test cards.
+4. Set `PUBLIC_BILLING_ENABLED=true` only after those secrets exist.
+5. Confirm `/admin/subscriptions` shows **Stripe Test Mode** and that MRR is `$0.00` when nobody is paying.
+
+A provider returning from Checkout never activates paid benefits. Only a verified Stripe webhook, or an administrator grant, can do that.
 
 ## Local production preview
 

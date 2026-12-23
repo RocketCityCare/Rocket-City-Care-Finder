@@ -18,9 +18,13 @@ const savedMessage =
             ? 'The featured placement was saved.'
             : saved === 'updated'
               ? 'The record was updated.'
-              : saved
-                ? 'The change was saved.'
-                : null;
+              : saved === 'granted'
+                ? 'The complimentary plan was granted.'
+                : saved === 'revoked'
+                  ? 'The paid plan was revoked.'
+                  : saved
+                    ? 'The change was saved.'
+                    : null;
 ---
 {savedMessage && <p class="success-text" role="status">{savedMessage}</p>}
 {error && <p class="error-text" role="alert">The change could not be saved. Check the form and try again.</p>}

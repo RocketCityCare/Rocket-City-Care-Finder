@@ -7,6 +7,12 @@ interface ImportMetaEnv {
   readonly PUBLIC_ENABLE_DEV_SAMPLES?: string;
   readonly PUBLIC_CF_ANALYTICS_TOKEN?: string;
   readonly PUBLIC_GSC_VERIFICATION?: string;
+  readonly PUBLIC_BILLING_ENABLED?: string;
+  readonly STRIPE_MODE?: string;
+  readonly STRIPE_SECRET_KEY?: string;
+  readonly STRIPE_WEBHOOK_SECRET?: string;
+  readonly STRIPE_PRICE_FEATURED_MONTHLY?: string;
+  readonly STRIPE_PRICE_PREMIUM_MONTHLY?: string;
   readonly SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 

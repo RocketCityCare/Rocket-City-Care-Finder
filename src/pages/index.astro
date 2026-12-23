@@ -4,11 +4,12 @@ import ProviderCard from '../components/ProviderCard.astro';
 import RelatedGuides from '../components/RelatedGuides.astro';
 import { CARE_TYPE_LINKS, FEATURED_CITY_SLUGS, TARGET_SEARCH_LINKS } from '../lib/constants';
 import { getCities } from '../lib/data/reference';
-import { listFeaturedProviders } from '../lib/data/providers';
+import { listFeaturedProviders, listPremiumProviders } from '../lib/data/providers';
 import { websiteJsonLd } from '../lib/seo/jsonld';
 
 const cities = await getCities();
 const featured = await listFeaturedProviders();
+const premium = await listPremiumProviders();
 const featuredCities = FEATURED_CITY_SLUGS.map((slug) => cities.data.find((city) => city.slug === slug)).filter(Boolean);
 const nearbyCities = cities.data.filter((city) => !FEATURED_CITY_SLUGS.includes(city.slug as (typeof FEATURED_CITY_SLUGS)[number]));
 ---
@@ -85,10 +86,23 @@ const nearbyCities = cities.data.filter((city) => !FEATURED_CITY_SLUGS.includes(
     </div>
   </section>
 
+  {premium.length > 0 && (
+    <section class="section">
+      <div class="container stack">
+        <h2>Premium Spotlight</h2>
+        <p>These approved listings currently have an active Premium sponsored placement.</p>
+        <div class="grid-2">
+          {premium.map((provider) => <ProviderCard provider={provider} />)}
+        </div>
+      </div>
+    </section>
+  )}
+
   {featured.length > 0 && (
     <section class="section">
       <div class="container stack">
-        <h2>Featured providers</h2>
+        <h2>Featured & Premium Spotlight</h2>
+        <p>Sponsored placements appear here only while they are active. Empty results stay hidden.</p>
         <div class="grid-2">
           {featured.map((provider) => <ProviderCard provider={provider} />)}
         </div>

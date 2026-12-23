@@ -135,7 +135,7 @@ export const adminClaimActionSchema = z.object({
 
 export const adminFeaturedCreateSchema = z.object({
   provider_id: z.string().uuid(),
-  tier: z.string().trim().min(1).max(40).default('featured'),
+  tier: z.enum(['featured', 'premium']).default('featured'),
   starts_at: z.string().trim().min(1),
   ends_at: z.string().trim().min(1),
   is_active: z.enum(['true', 'false']).default('true'),

@@ -17,6 +17,7 @@ Live project: `ahgglxrgtrvmqwsoelwf`
 | `005_public_site_extensions.sql` | Adds Toney and Triana, the Licensed Home Daycare category, availability/filter columns, and the `contact_messages` table. |
 | `006_authenticated_owned_listing_submit.sql` | Lets signed-in providers submit a pending listing they own. |
 | `007_complete_backend_hardening.sql` | Adds subscription records, availability confirmation history, the provider inquiry statistics view, the availability confirmation rule, approval tracking, input trimming and validation rules, search indexes, and a profile role-escalation guard. |
+| `008_monetization_stripe_billing.sql` | Extends subscriptions and featured placements for Stripe billing, adds the verified webhook log, privacy-friendly listing analytics, and the monthly analytics view. |
 
 ## How to run a migration in the Supabase Dashboard (easiest)
 
@@ -71,6 +72,12 @@ In the Dashboard, open **Advisors** (under Database) and review **Security Advis
 **View**
 
 - `provider_inquiry_stats`: per-listing `total_inquiries`, `unread_inquiries`, `general_inquiries`, `availability_requests`, `inquiries_last_30_days`, `latest_inquiry_at`. Uses `security_invoker = true`, so each provider sees only their own listings and admins see all.
+- `provider_monthly_analytics`: per-listing calendar-month profile views, website clicks, phone clicks, and inquiry totals. Uses `security_invoker = true`.
+
+**Billing tables**
+
+- `billing_webhook_events`: verified Stripe webhook audit log. Administrators can read; only the server service role can write.
+- `provider_listing_events`: anonymous `profile_view`, `website_click`, and `phone_click` events. No names, emails, IP addresses, or cookies.
 
 **Availability rule**
 

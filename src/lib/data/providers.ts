@@ -1,4 +1,5 @@
 import { getDevSampleBySlug, getDevSampleProviders } from '../dev/sampleProviders';
+import { getPlan, publicBadgeLabel } from '../plans';
 import { createAnonClient } from '../supabase/server';
 import type { CategoryRow, CityRow, DirectoryFilters, PhotoRow, ProviderRecord, ProviderRow } from './types';
 import { getCategories, getCities } from './reference';
@@ -7,6 +8,12 @@ type ProviderJoinRow = ProviderRow & {
   cities: CityRow | CityRow[] | null;
   provider_categories: { categories: CategoryRow | CategoryRow[] | null }[] | null;
   provider_photos: PhotoRow[] | null;
+};
+
+type PlacementInfo = {
+  provider_id: string;
+  tier: string;
+  priority_rank: number;
 };
 
 function asCity(value: CityRow | CityRow[] | null): CityRow | null {
@@ -58,24 +65,50 @@ const PROVIDER_SELECT = `
   provider_photos (*)
 `;
 
-async function activeFeaturedProviderIds(client: NonNullable<ReturnType<typeof createAnonClient>>): Promise<Set<string>> {
+async function activePlacements(
+  client: NonNullable<ReturnType<typeof createAnonClient>>,
+): Promise<Map<string, PlacementInfo>> {
   const now = new Date().toISOString();
   const { data, error } = await client
     .from('featured_placements')
-    .select('provider_id')
+    .select('provider_id, tier, priority_rank')
     .eq('is_active', true)
     .lte('starts_at', now)
     .gte('ends_at', now);
-  if (error || !data) return new Set();
-  return new Set(data.map((row) => row.provider_id));
+  const map = new Map<string, PlacementInfo>();
+  if (error || !data) return map;
+  for (const row of data) {
+    const current = map.get(row.provider_id);
+    const rank = row.priority_rank ?? (row.tier === 'premium' ? 2 : 1);
+    if (!current || rank > current.priority_rank) {
+      map.set(row.provider_id, { provider_id: row.provider_id, tier: row.tier, priority_rank: rank });
+    }
+  }
+  return map;
 }
 
-function withFeaturedPriority(providers: ProviderRecord[], featuredIds: Set<string>): ProviderRecord[] {
+function applyPlacement(provider: ProviderRecord, placement: PlacementInfo | undefined): ProviderRecord {
+  const rank = placement?.priority_rank ?? 0;
+  const plan = rank >= 2 ? getPlan('premium') : rank === 1 ? getPlan('featured') : getPlan('free');
+  return {
+    ...provider,
+    isFeatured: rank >= 1,
+    isPremium: rank >= 2,
+    placementTier: rank >= 2 ? 'premium' : rank === 1 ? 'featured' : 'free',
+    priorityRank: rank,
+    publicWebsite: plan.publicWebsite,
+    photoLimit: plan.photoLimit,
+    badgeLabel: publicBadgeLabel(placement?.tier, rank),
+    photos: provider.photos.slice(0, plan.photoLimit),
+  };
+}
+
+function withPlacementPriority(providers: ProviderRecord[], placements: Map<string, PlacementInfo>): ProviderRecord[] {
   return providers
-    .map((provider) => ({ ...provider, isFeatured: featuredIds.has(provider.id) }))
+    .map((provider) => applyPlacement(provider, placements.get(provider.id)))
     .sort((left, right) => {
-      const featuredDelta = Number(Boolean(right.isFeatured)) - Number(Boolean(left.isFeatured));
-      if (featuredDelta !== 0) return featuredDelta;
+      const rankDelta = (right.priorityRank ?? 0) - (left.priorityRank ?? 0);
+      if (rankDelta !== 0) return rankDelta;
       return left.name.localeCompare(right.name);
     });
 }
@@ -128,8 +161,8 @@ export async function listApprovedProviders(filters: DirectoryFilters = {}): Pro
       : [];
   }
 
-  const featuredIds = await activeFeaturedProviderIds(client);
-  providers = withFeaturedPriority(providers, featuredIds);
+  const placements = await activePlacements(client);
+  providers = withPlacementPriority(providers, placements);
 
   const liveSlugs = new Set(providers.map((item) => item.slug));
   const extraSamples = samples.filter((item) => !liveSlugs.has(item.slug));
@@ -150,24 +183,18 @@ export async function getProviderBySlug(slug: string): Promise<ProviderRecord | 
 
   if (error || !data) return sample;
   const provider = mapProvider(data as unknown as ProviderJoinRow);
-  const featuredIds = await activeFeaturedProviderIds(client);
-  return { ...provider, isFeatured: featuredIds.has(provider.id) };
+  const placements = await activePlacements(client);
+  return applyPlacement(provider, placements.get(provider.id));
 }
 
 export async function listFeaturedProviders(): Promise<ProviderRecord[]> {
   const client = createAnonClient();
   if (!client) return [];
 
-  const now = new Date().toISOString();
-  const { data, error } = await client
-    .from('featured_placements')
-    .select('provider_id, starts_at, ends_at, is_active')
-    .eq('is_active', true)
-    .lte('starts_at', now)
-    .gte('ends_at', now);
+  const placements = await activePlacements(client);
+  const ids = [...placements.keys()];
+  if (ids.length === 0) return [];
 
-  if (error || !data || data.length === 0) return [];
-  const ids = [...new Set(data.map((row) => row.provider_id))];
   const { data: providers, error: providerError } = await client
     .from('providers')
     .select(PROVIDER_SELECT)
@@ -175,7 +202,15 @@ export async function listFeaturedProviders(): Promise<ProviderRecord[]> {
     .in('id', ids);
 
   if (providerError || !providers) return [];
-  return (providers as unknown as ProviderJoinRow[]).map((row) => ({ ...mapProvider(row), isFeatured: true }));
+  return withPlacementPriority(
+    (providers as unknown as ProviderJoinRow[]).map(mapProvider),
+    placements,
+  );
+}
+
+export async function listPremiumProviders(citySlug?: string): Promise<ProviderRecord[]> {
+  const featured = await listFeaturedProviders();
+  return featured.filter((provider) => provider.isPremium && (!citySlug || provider.city?.slug === citySlug));
 }
 
 export async function listApprovedProviderSlugs(): Promise<string[]> {

@@ -100,7 +100,7 @@ export function providerJsonLd(provider: ProviderRecord, origin?: string) {
   }
   if (provider.phone) data.telephone = provider.phone;
   if (provider.email) data.email = provider.email;
-  if (provider.website_url) data.sameAs = provider.website_url;
+  if (provider.website_url && provider.publicWebsite) data.sameAs = provider.website_url;
   if (provider.hours_text) data.openingHours = provider.hours_text;
 
   return data;

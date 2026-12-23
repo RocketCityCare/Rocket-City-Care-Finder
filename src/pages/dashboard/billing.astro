@@ -1,0 +1,274 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import { subscriptionStatusLabel } from '../../lib/billing';
+import { formatDateTime } from '../../lib/format';
+import {
+  PLANS,
+  computeMrr,
+  entitlementsForSubscription,
+  formatUsdFromCents,
+  planPriceLabel,
+} from '../../lib/plans';
+import { billingModeLabel, getBillingConfig } from '../../lib/stripe';
+
+const supabase = Astro.locals.supabase;
+const user = Astro.locals.user;
+if (!supabase || !user) {
+  return Astro.redirect('/auth/login?next=%2Fdashboard%2Fbilling');
+}
+
+const config = getBillingConfig();
+const checkout = Astro.url.searchParams.get('checkout');
+const { data: listings } = await supabase
+  .from('providers')
+  .select('id, name, slug, status')
+  .eq('owner_id', user.id)
+  .order('name');
+
+const owned = listings ?? [];
+const listingIds = owned.map((listing) => listing.id);
+
+const [{ data: subscriptions }, { data: monthlyRows }] = await Promise.all([
+  listingIds.length
+    ? supabase.from('provider_subscriptions').select('*').in('provider_id', listingIds)
+    : Promise.resolve({ data: [] }),
+  listingIds.length
+    ? supabase.from('provider_monthly_analytics').select('*').in('provider_id', listingIds)
+    : Promise.resolve({ data: [] }),
+]);
+
+const subscriptionByProvider = new Map((subscriptions ?? []).map((row) => [row.provider_id, row]));
+const now = new Date();
+const currentMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+const previousMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString();
+
+async function listingAnalytics(client: NonNullable<typeof supabase>, providerId: string) {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const [{ data: events }, { data: inquiries }] = await Promise.all([
+    client
+      .from('provider_listing_events')
+      .select('event_type, created_at')
+      .eq('provider_id', providerId)
+      .gte('created_at', since),
+    client
+      .from('parent_inquiries')
+      .select('id, is_read, request_type, created_at')
+      .eq('provider_id', providerId),
+  ]);
+  const eventRows = events ?? [];
+  const inquiryRows = inquiries ?? [];
+  const last30 = inquiryRows.filter((row) => row.created_at >= since);
+  return {
+    profileViews: eventRows.filter((row) => row.event_type === 'profile_view').length,
+    websiteClicks: eventRows.filter((row) => row.event_type === 'website_click').length,
+    phoneClicks: eventRows.filter((row) => row.event_type === 'phone_click').length,
+    totalInquiries: inquiryRows.length,
+    unreadInquiries: inquiryRows.filter((row) => !row.is_read).length,
+    last30Inquiries: last30.length,
+    last30General: last30.filter((row) => row.request_type === 'general').length,
+    last30Availability: last30.filter((row) => row.request_type === 'availability_update').length,
+    readRate:
+      inquiryRows.length === 0
+        ? null
+        : Math.round((inquiryRows.filter((row) => row.is_read).length / inquiryRows.length) * 100),
+  };
+}
+
+const analyticsByProvider = new Map<string, Awaited<ReturnType<typeof listingAnalytics>>>();
+for (const listing of owned) {
+  const entitlements = entitlementsForSubscription(subscriptionByProvider.get(listing.id));
+  if (entitlements.basicAnalytics) {
+    analyticsByProvider.set(listing.id, await listingAnalytics(supabase, listing.id));
+  }
+}
+
+function monthKey(value: string | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)).toISOString();
+}
+
+const ownerMrr = computeMrr(subscriptions ?? []);
+---
+<DashboardLayout
+  meta={{
+    title: 'Billing and membership',
+    description: 'Review your listing membership, billing status, and real listing analytics.',
+    path: '/dashboard/billing',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Billing and membership</h1>
+    <p>Paid benefits activate only after Stripe sends a verified webhook, or after an administrator grants a complimentary plan. Returning from Checkout never upgrades a listing by itself.</p>
+  </Fragment>
+
+  {checkout === 'pending' && (
+    <p class="notice" role="status">
+      Payment received — confirming with Stripe… We’re waiting for Stripe’s verified webhook confirmation before activating your paid benefits. Refresh in a moment.
+    </p>
+  )}
+  {checkout === 'canceled' && (
+    <p class="notice" role="status">Checkout was canceled. Your listing is unchanged.</p>
+  )}
+  {Astro.url.searchParams.get('checkout') === 'success' && (
+    <p class="notice" role="status">
+      Payment received — confirming with Stripe… Paid benefits stay off until the verified webhook arrives.
+    </p>
+  )}
+
+  {!config.billingEnabled && (
+    <div class="notice" role="status">
+      <strong>Free Launch Mode.</strong> Listings are currently 100% free. Paid Featured and Premium plans will open later. No checkout is available yet, and no payment is collected.
+    </div>
+  )}
+  {config.billingEnabled && !config.stripeConfigured && (
+    <p class="error-text" role="alert">Billing is marked enabled, but Stripe is not fully configured. Checkout stays closed until the missing keys and price IDs are added.</p>
+  )}
+  {config.usingTestKey && (
+    <p class="notice" role="status">Stripe Test Mode is on. Use Stripe test cards only. Live charges are not being collected.</p>
+  )}
+
+  <div class="grid-3 plan-grid">
+    {Object.values(PLANS).map((plan) => (
+      <article class="card stack">
+        <h2>{plan.name}</h2>
+        <p class="stat-value">{plan.monthlyAmountCents === 0 ? '$0' : formatUsdFromCents(plan.monthlyAmountCents).replace('.00', '')}<span class="muted">/month</span></p>
+        <ul class="checklist">
+          <li>Basic business profile, contact, categories, and location</li>
+          <li>Claim and update the listing</li>
+          <li>Up to {plan.photoLimit} photos</li>
+          {plan.publicWebsite ? <li>Clickable website link on the public profile</li> : <li>Website link is a Featured upgrade</li>}
+          {plan.featuredPlacement && <li>Featured placement in relevant categories</li>}
+          {plan.premiumSpotlight && <li>Priority placement and Premium Spotlight</li>}
+          {plan.basicAnalytics && <li>Basic listing analytics</li>}
+          {plan.enhancedAnalytics && <li>Enhanced inquiry analytics and monthly summary</li>}
+        </ul>
+      </article>
+    ))}
+  </div>
+
+  {owned.length === 0 ? (
+    <div class="empty-state card stack">
+      <h2>No owned listings yet</h2>
+      <p>Submit or claim a listing before managing membership.</p>
+    </div>
+  ) : (
+    owned.map((listing) => {
+      const subscription = subscriptionByProvider.get(listing.id) ?? null;
+      const entitlements = entitlementsForSubscription(subscription);
+      const analytics = analyticsByProvider.get(listing.id);
+      const months = (monthlyRows ?? []).filter((row) => row.provider_id === listing.id);
+      const current = months.find((row) => monthKey(row.month_start) === currentMonth);
+      const previous = months.find((row) => monthKey(row.month_start) === previousMonth);
+      return (
+        <article class="card stack billing-listing">
+          <div class="listing-heading">
+            <h2>{listing.name}</h2>
+            <span class="badge gold">{planPriceLabel(entitlements.tier)}</span>
+          </div>
+          <p>
+            Status: <span class="badge">{subscriptionStatusLabel(subscription?.status)}</span>
+            {subscription?.billing_mode === 'admin_comp' && <span class="badge">Complimentary admin grant</span>}
+          </p>
+          {subscription?.current_period_end && (
+            <p>Current period ends {formatDateTime(subscription.current_period_end)}</p>
+          )}
+          {subscription?.cancel_at_period_end && (
+            <p class="notice" role="status">This subscription is set to cancel at the end of the current period. Paid benefits stay on until then.</p>
+          )}
+          {subscription?.status === 'past_due' && (
+            <div class="notice" role="alert">
+              <strong>Payment failed.</strong> {subscription.last_payment_error ?? 'Stripe could not collect the latest invoice.'} Update the payment method in the billing portal to restore the subscription.
+            </div>
+          )}
+
+          {config.billingEnabled && config.stripeConfigured ? (
+            <div class="pill-row">
+              {entitlements.tier !== 'featured' && (
+                <form method="post" action="/api/billing/checkout">
+                  <input type="hidden" name="provider_id" value={listing.id} />
+                  <input type="hidden" name="plan_tier" value="featured" />
+                  <button type="submit">Upgrade to Featured — $19/month</button>
+                </form>
+              )}
+              {entitlements.tier !== 'premium' && (
+                <form method="post" action="/api/billing/checkout">
+                  <input type="hidden" name="provider_id" value={listing.id} />
+                  <input type="hidden" name="plan_tier" value="premium" />
+                  <button type="submit">Upgrade to Premium — $39/month</button>
+                </form>
+              )}
+              {subscription?.external_customer_id && (
+                <form method="post" action="/api/billing/portal">
+                  <input type="hidden" name="provider_id" value={listing.id} />
+                  <button class="button secondary" type="submit">Manage or cancel subscription</button>
+                </form>
+              )}
+            </div>
+          ) : (
+            <p class="muted">Checkout buttons stay hidden while Free Launch Mode is on.</p>
+          )}
+
+          <p class="muted">Photo limit on this listing: {entitlements.photoLimit}. Public website link: {entitlements.publicWebsite ? 'shown' : 'hidden until Featured or Premium is active'}.</p>
+
+          {entitlements.basicAnalytics && analytics ? (
+            <div class="stack">
+              <h3>Listing analytics</h3>
+              <p class="muted">Counts are real events from the last 30 days for views and clicks, plus inquiry totals. Empty numbers stay at zero.</p>
+              <div class="grid-3">
+                <p>Profile views: <strong>{analytics.profileViews}</strong></p>
+                <p>Website clicks: <strong>{analytics.websiteClicks}</strong></p>
+                <p>Phone clicks: <strong>{analytics.phoneClicks}</strong></p>
+                <p>Inquiries: <strong>{analytics.totalInquiries}</strong></p>
+                <p>Unread inquiries: <strong>{analytics.unreadInquiries}</strong></p>
+              </div>
+              {entitlements.enhancedAnalytics && (
+                <div class="stack">
+                  <h3>Enhanced inquiry analytics</h3>
+                  <p>Last 30 days: {analytics.last30Inquiries} inquiries ({analytics.last30General} general, {analytics.last30Availability} availability requests).</p>
+                  <p>Read rate: {analytics.readRate === null ? 'No inquiries yet' : `${analytics.readRate}%`}</p>
+                  <h3>Monthly performance summary</h3>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Month</th>
+                          <th>Profile views</th>
+                          <th>Website clicks</th>
+                          <th>Phone clicks</th>
+                          <th>Inquiries</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>Current month</td>
+                          <td>{current?.profile_views ?? 0}</td>
+                          <td>{current?.website_clicks ?? 0}</td>
+                          <td>{current?.phone_clicks ?? 0}</td>
+                          <td>{current?.inquiries ?? 0}</td>
+                        </tr>
+                        <tr>
+                          <td>Previous month</td>
+                          <td>{previous?.profile_views ?? 0}</td>
+                          <td>{previous?.website_clicks ?? 0}</td>
+                          <td>{previous?.phone_clicks ?? 0}</td>
+                          <td>{previous?.inquiries ?? 0}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p class="muted">Basic listing analytics unlock with Featured. Enhanced inquiry analytics and the monthly summary unlock with Premium.</p>
+          )}
+        </article>
+      );
+    })
+  )}
+
+  <p class="muted">This account’s paying monthly total from recorded subscriptions: {formatUsdFromCents(ownerMrr.activeMrrCents)}. Complimentary grants are excluded.</p>
+  <p class="muted">Billing display: {billingModeLabel(config)}</p>
+</DashboardLayout>

@@ -52,7 +52,8 @@ const breadcrumbs = [
         {provider.city?.slug && <> / <a href={cityPath}>{provider.city.name}</a></>}
         / <span>{provider.name}</span>
       </nav>
-      {provider.isFeatured && <p class="badge gold">Featured</p>}
+      {provider.badgeLabel && <p class="badge gold">{provider.badgeLabel}</p>}
+      {!provider.badgeLabel && provider.isFeatured && <p class="badge gold">Featured</p>}
       <p class="badge">{availabilityLabel(provider.availability, provider.availability_confirmed_at)}</p>
       <h1>{provider.name}</h1>
       <p class="muted">{provider.city?.name ?? 'North Alabama'}{provider.city?.county ? ` · ${provider.city.county}` : ''}</p>
@@ -80,9 +81,20 @@ const breadcrumbs = [
       <article class="card stack">
         <h2>Contact and licensing</h2>
         {provider.address_line1 && <p>{provider.address_line1}{provider.zip_code ? `, ${provider.zip_code}` : ''}</p>}
-        {provider.phone && <p><a href={`tel:${provider.phone}`}>{provider.phone}</a></p>}
+        {provider.phone && (
+          <p>
+            <a href={`tel:${provider.phone}`} data-analytics-event="phone_click" data-provider-id={provider.id}>{provider.phone}</a>
+          </p>
+        )}
         {provider.email && <p><a href={`mailto:${provider.email}`}>{provider.email}</a></p>}
-        {provider.website_url && <p><a href={provider.website_url} rel="noopener noreferrer">{provider.website_url}</a></p>}
+        {provider.website_url && provider.publicWebsite && (
+          <p>
+            <a href={provider.website_url} rel="noopener noreferrer" data-analytics-event="website_click" data-provider-id={provider.id}>{provider.website_url}</a>
+          </p>
+        )}
+        {provider.website_url && !provider.publicWebsite && (
+          <p class="muted">A clickable website link is included with Featured and Premium memberships.</p>
+        )}
         {provider.hours_text && <p>{provider.hours_text}</p>}
         {provider.license_number ? (
           <p>License number: {provider.license_number}{provider.license_verified ? ' · Verified' : ' · Not yet verified'}</p>
@@ -152,4 +164,23 @@ const breadcrumbs = [
     </div>
   </section>
   <RelatedGuides currentPath={`/providers/${provider.slug}`} extra={provider.city?.slug ? [{ href: cityPath, label: `${cityName} childcare` }] : []} />
+  {!provider.isDevSample && (
+    <script define:vars={{ providerId: provider.id }}>
+      const record = (eventType) => {
+        fetch('/api/analytics/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider_id: providerId, event_type: eventType }),
+          keepalive: true,
+        }).catch(() => {});
+      };
+      record('profile_view');
+      document.querySelectorAll('[data-analytics-event]').forEach((link) => {
+        link.addEventListener('click', () => {
+          const eventType = link.getAttribute('data-analytics-event');
+          if (eventType) record(eventType);
+        });
+      });
+    </script>
+  )}
 </BaseLayout>
