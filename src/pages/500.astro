@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  meta={{
+    title: 'Something went wrong',
+    description: 'Rocket City Care Finder hit an unexpected error.',
+    path: '/500',
+    noindex: true,
+  }}
+>
+  <section class="page-hero">
+    <div class="container card">
+      <h1>Something went wrong</h1>
+      <p>The page could not be loaded. Please try again, or return to the directory.</p>
+      <p><a class="button" href="/directory">Open the directory</a></p>
+    </div>
+  </section>
+</BaseLayout>

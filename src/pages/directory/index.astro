@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FilterForm from '../../components/FilterForm.astro';
+import DirectoryResults from '../../components/DirectoryResults.astro';
+import { getCategories, getCities } from '../../lib/data/reference';
+import { listApprovedProviders, parseDirectoryFilters } from '../../lib/data/providers';
+import { breadcrumbJsonLd } from '../../lib/seo/jsonld';
+
+const filters = parseDirectoryFilters(Astro.url.searchParams);
+const [cities, categories, results] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders(filters),
+]);
+---
+
+<BaseLayout
+  meta={{
+    title: 'Childcare directory',
+    description: 'Browse approved childcare providers in Huntsville, Madison, and North Alabama. Filter by city, type, age group, hours, subsidy, and confirmed inquiry status.',
+    path: '/directory',
+  }}
+  jsonLd={[breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Directory', path: '/directory' }], Astro.url.origin)]}
+>
+  <section class="page-hero">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span>Directory</span></nav>
+      <h1>Childcare directory</h1>
+      <p>Only approved listings appear here. Filters use confirmed fields. If a provider has not confirmed a detail, it will not match a “yes” filter.</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container filter-layout">
+      <FilterForm cities={cities.data} categories={categories.data} filters={filters} />
+      <div class="stack">
+        <p class="muted">{results.providers.length} listing{results.providers.length === 1 ? '' : 's'} shown</p>
+        <DirectoryResults providers={results.providers} configured={results.configured} error={results.error} />
+      </div>
+    </div>
+  </section>
+</BaseLayout>

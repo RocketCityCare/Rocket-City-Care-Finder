@@ -1,0 +1,105 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProviderCard from '../components/ProviderCard.astro';
+import { CARE_TYPE_LINKS, FEATURED_CITY_SLUGS } from '../lib/constants';
+import { getCities } from '../lib/data/reference';
+import { listFeaturedProviders } from '../lib/data/providers';
+import { websiteJsonLd } from '../lib/seo/jsonld';
+
+const cities = await getCities();
+const featured = await listFeaturedProviders();
+const featuredCities = FEATURED_CITY_SLUGS.map((slug) => cities.data.find((city) => city.slug === slug)).filter(Boolean);
+const nearbyCities = cities.data.filter((city) => !FEATURED_CITY_SLUGS.includes(city.slug as (typeof FEATURED_CITY_SLUGS)[number]));
+---
+
+<BaseLayout
+  meta={{
+    title: 'Childcare search for Huntsville, Madison, and North Alabama',
+    description: 'Find childcare in Huntsville, Madison, Harvest, and nearby North Alabama cities. Listings appear only after review, and availability is shown only when confirmed.',
+    path: '/',
+  }}
+  jsonLd={[websiteJsonLd(Astro.url.origin)]}
+>
+  <section class="hero">
+    <div class="container hero-panel">
+      <div>
+        <p class="eyebrow">North Alabama family services</p>
+        <h1>Find childcare with honest, confirmed details.</h1>
+        <p>Rocket City Care Finder helps families in Huntsville, Madison, and nearby communities compare local programs. We do not invent ratings, openings, or licensing status.</p>
+      </div>
+      <form class="search-bar" action="/directory" method="get">
+        <label>
+          Search by keyword
+          <input type="search" name="q" placeholder="Program name or keyword" />
+        </label>
+        <label>
+          City
+          <select name="city">
+            <option value="">All cities</option>
+            {cities.data.map((city) => <option value={city.slug}>{city.name}</option>)}
+          </select>
+        </label>
+        <button type="submit">Search</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="notice">
+        <strong>Launch notice.</strong> The public directory is live and connected to the project database. Until providers are reviewed and approved, search results may be empty. Availability stays “not yet confirmed” until a provider or admin confirms it.
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container stack">
+      <h2>Browse by city</h2>
+      <div class="pill-row">
+        {featuredCities.map((city) => city && <a class="pill" href={`/directory/${city.slug}`}>{city.name}</a>)}
+      </div>
+      <h3>Nearby North Alabama cities</h3>
+      <div class="pill-row">
+        {nearbyCities.map((city) => <a class="pill" href={`/directory/${city.slug}`}>{city.name}</a>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container stack">
+      <h2>Browse by type of care</h2>
+      <div class="pill-row">
+        {CARE_TYPE_LINKS.map((link) => <a class="pill" href={link.href}>{link.label}</a>)}
+      </div>
+    </div>
+  </section>
+
+  {featured.length > 0 && (
+    <section class="section">
+      <div class="container stack">
+        <h2>Featured providers</h2>
+        <div class="grid-2">
+          {featured.map((provider) => <ProviderCard provider={provider} />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="container grid-2">
+      <article class="card">
+        <h2>For parents</h2>
+        <p>Search by city, age group, hours, subsidy, and other confirmed details. If a field has not been confirmed, we say so.</p>
+        <a class="button" href="/directory">Open the directory</a>
+      </article>
+      <article class="card">
+        <h2>For providers</h2>
+        <p>Submit a program for review, or claim an existing approved listing after you sign in. New submissions stay hidden until an admin approves them.</p>
+        <p>
+          <a class="button" href="/submit">Submit a listing</a>
+          <a class="button secondary" href="/claim">Claim a listing</a>
+        </p>
+      </article>
+    </div>
+  </section>
+</BaseLayout>

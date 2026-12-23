@@ -1,0 +1,31 @@
+---
+import ProviderCard from './ProviderCard.astro';
+import EmptyDirectory from './EmptyDirectory.astro';
+import type { ProviderRecord } from '../lib/data/types';
+
+interface Props {
+  providers: ProviderRecord[];
+  configured: boolean;
+  error: string | null;
+}
+
+const { providers, configured, error } = Astro.props;
+---
+
+{!configured && (
+  <div class="notice">
+    <p>Supabase environment variables are not set in this environment, so live listings cannot be loaded. Pages still render so local preview does not crash.</p>
+  </div>
+)}
+{error && (
+  <div class="notice">
+    <p>Live listings could not be loaded right now. Please try again later.</p>
+  </div>
+)}
+{providers.length === 0 ? (
+  <EmptyDirectory />
+) : (
+  <div class="grid-2">
+    {providers.map((provider) => <ProviderCard provider={provider} />)}
+  </div>
+)}

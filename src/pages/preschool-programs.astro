@@ -1,0 +1,28 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const results = await listApprovedProviders({ age_group: 'preschool' });
+---
+<GuidePage
+  title="Preschool programs in North Alabama"
+  description="Find preschool programs in Huntsville, Madison, and nearby North Alabama communities from approved directory listings."
+  path="/preschool-programs"
+  heading="Preschool programs"
+  intro="Preschool can mean a dedicated preschool, a daycare classroom, or a home program that serves preschool ages. This page uses approved listings that include preschool in their age groups."
+  guideTitle="Comparing preschool options"
+  guide={[
+    'Look at hours, location, and whether the program has confirmed part-time or full-day schedules.',
+    'Curriculum names and ratings are not invented here. Ask the provider for current classroom details.',
+    'If you need help paying for care, read the Alabama subsidy overview and confirm details with DHR.',
+  ]}
+  links={[
+    { href: '/directory?age_group=preschool', label: 'Filter the directory' },
+    { href: '/directory?category=preschools', label: 'Preschool category' },
+    { href: '/licensed-home-daycare', label: 'Licensed home daycare' },
+    { href: '/childcare-subsidy-information', label: 'Subsidy information' },
+  ]}
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>

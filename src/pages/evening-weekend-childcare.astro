@@ -1,0 +1,33 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const evening = await listApprovedProviders({ hours: 'evening_weekend' });
+const weekend = await listApprovedProviders({ weekend: true });
+const merged = [...evening.providers];
+for (const provider of weekend.providers) {
+  if (!merged.some((item) => item.id === provider.id)) merged.push(provider);
+}
+---
+<GuidePage
+  title="Evening and weekend childcare in North Alabama"
+  description="Find evening and weekend childcare in Huntsville, Madison, and nearby cities. Results include only confirmed evening, weekend, or evening-weekend hours."
+  path="/evening-weekend-childcare"
+  heading="Evening and weekend childcare"
+  intro="Shift work, school events, and weekend jobs can make standard daytime care a poor fit. This page shows approved providers with confirmed evening or weekend care, or evening-weekend hours."
+  guideTitle="Planning care outside weekday hours"
+  guide={[
+    'Confirm the exact evenings or weekend days a program covers. Hours text is shown only when the provider has supplied it.',
+    'Ask about drop-off windows, meals, and whether the same caregivers work those shifts.',
+    'If a program has not confirmed weekend care, it will not appear in the weekend filter.',
+  ]}
+  links={[
+    { href: '/directory?weekend=true', label: 'Weekend filter' },
+    { href: '/directory?hours=evening_weekend', label: 'Evening and weekend hours' },
+    { href: '/part-time-childcare', label: 'Part-time childcare' },
+    { href: '/directory/madison', label: 'Madison listings' },
+  ]}
+  providers={merged}
+  configured={evening.configured && weekend.configured}
+  error={evening.error ?? weekend.error}
+/>

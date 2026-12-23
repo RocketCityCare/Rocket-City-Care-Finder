@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const next = Astro.url.searchParams.get('next') || '/claim';
+const error = Astro.url.searchParams.get('error');
+---
+<BaseLayout
+  meta={{
+    title: 'Provider sign in',
+    description: 'Sign in to claim a Rocket City Care Finder listing. Account tools continue in a later milestone.',
+    path: '/auth/login',
+    noindex: true,
+  }}
+>
+  <section class="page-hero">
+    <div class="container" style="max-width: 36rem;">
+      <h1>Provider sign in</h1>
+      <p>Sign in with the email and password for your provider account. This page is the Milestone 5 sign-in shell: it can authenticate with Supabase, and fuller account tools will follow.</p>
+      <form class="form-card card stack" method="post" action="/api/auth/login">
+        {error && <p class="error-text">Sign-in failed. Check your email and password, then try again.</p>}
+        <input type="hidden" name="next" value={next} />
+        <label>Email <input type="email" name="email" required maxlength="254" autocomplete="username" /></label>
+        <label>Password <input type="password" name="password" required minlength="8" maxlength="200" autocomplete="current-password" /></label>
+        <button type="submit">Sign in</button>
+      </form>
+    </div>
+  </section>
+</BaseLayout>

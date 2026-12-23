@@ -1,0 +1,25 @@
+---
+import { CARE_TYPE_LINKS } from '../lib/constants';
+---
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <h2>Rocket City Care Finder</h2>
+      <p>A local directory for Huntsville, Madison, and nearby North Alabama families. Listings stay unpublished until they are reviewed. Availability is shown only after it is confirmed.</p>
+    </div>
+    <div>
+      <h2>Explore care</h2>
+      {CARE_TYPE_LINKS.map((link) => (
+        <p><a href={link.href}>{link.label}</a></p>
+      ))}
+    </div>
+    <div>
+      <h2>For providers</h2>
+      <p><a href="/submit">Submit a listing</a></p>
+      <p><a href="/claim">Claim a listing</a></p>
+      <p><a href="/auth/login">Provider sign in</a></p>
+      <p><a href="/contact">Contact</a></p>
+    </div>
+  </div>
+</footer>

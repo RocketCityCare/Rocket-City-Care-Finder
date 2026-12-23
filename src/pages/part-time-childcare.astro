@@ -1,0 +1,28 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const results = await listApprovedProviders({ part_time: true });
+---
+<GuidePage
+  title="Part-time childcare in North Alabama"
+  description="Find part-time childcare in Huntsville, Madison, and nearby North Alabama cities from approved listings that confirmed part-time availability."
+  path="/part-time-childcare"
+  heading="Part-time childcare"
+  intro="Some families need two or three days a week, or a shorter daily schedule. This page lists approved providers who have confirmed part-time care."
+  guideTitle="Using part-time care well"
+  guide={[
+    'Ask which days are available and whether the schedule can change during the school year.',
+    'Confirm tuition for part-time enrollment directly with the provider. This directory does not publish guessed prices.',
+    'If part-time status is unknown, the listing will not appear in this filter.',
+  ]}
+  links={[
+    { href: '/directory?part_time=true', label: 'Part-time filter' },
+    { href: '/preschool-programs', label: 'Preschool programs' },
+    { href: '/evening-weekend-childcare', label: 'Evening and weekend care' },
+    { href: '/directory/harvest', label: 'Harvest listings' },
+  ]}
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>

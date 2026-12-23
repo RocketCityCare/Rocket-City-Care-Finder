@@ -1,0 +1,20 @@
+---
+interface Props {
+  title?: string;
+  message?: string;
+}
+
+const {
+  title = 'No approved listings to show yet',
+  message = 'Rocket City Care Finder is launching with an honest empty directory. We do not invent businesses, ratings, or openings. Approved programs will appear here after review.',
+} = Astro.props;
+---
+
+<div class="empty-state card">
+  <h2>{title}</h2>
+  <p>{message}</p>
+  <p>
+    <a class="button" href="/submit">Submit a childcare program</a>
+    <a class="button secondary" href="/contact">Ask a question</a>
+  </p>
+</div>
