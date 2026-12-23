@@ -11,7 +11,8 @@ const { provider } = Astro.props;
 
 <article class="card">
   {provider.isDevSample && <p class="sample-banner">{provider.sampleBanner}</p>}
-  {provider.isFeatured && <p class="badge gold">Featured</p>}
+  {provider.badgeLabel && <p class="badge gold">{provider.badgeLabel}</p>}
+  {!provider.badgeLabel && provider.isFeatured && <p class="badge gold">Featured</p>}
   <p class="badge">{availabilityLabel(provider.availability, provider.availability_confirmed_at)}</p>
   {provider.accepting_inquiries ? (
     <p class="badge gold">Accepting inquiries</p>

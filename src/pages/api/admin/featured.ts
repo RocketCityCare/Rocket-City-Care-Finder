@@ -27,11 +27,14 @@ export const POST: APIRoute = async ({ request, redirect, locals }) => {
       .maybeSingle();
     if (!provider) return redirect(fail);
 
+    const tier = parsed.data.tier === 'premium' ? 'premium' : 'featured';
     const { data: created, error } = await locals.supabase
       .from('featured_placements')
       .insert({
         provider_id: provider.id,
-        tier: parsed.data.tier || 'featured',
+        tier,
+        priority_rank: tier === 'premium' ? 2 : 1,
+        source: 'admin',
         starts_at: startsAt,
         ends_at: endsAt,
         is_active: parsed.data.is_active === 'true',

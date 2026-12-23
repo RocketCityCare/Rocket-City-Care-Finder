@@ -8,13 +8,25 @@ function readProcessEnv(name: string): string | undefined {
 }
 
 function readImportMeta(name: keyof ImportMetaEnv | 'DEV' | 'PROD'): string | undefined {
-  const value = import.meta.env[name as keyof ImportMetaEnv];
-  if (typeof value === 'boolean') return value ? 'true' : 'false';
-  return typeof value === 'string' && value.length > 0 ? value : undefined;
+  try {
+    const meta = import.meta.env;
+    if (!meta) return undefined;
+    const value = meta[name as keyof ImportMetaEnv];
+    if (typeof value === 'boolean') return value ? 'true' : 'false';
+    return typeof value === 'string' && value.length > 0 ? value : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function getEnv(name: string): string | undefined {
-  return readImportMeta(name as keyof ImportMetaEnv) ?? readProcessEnv(name);
+  // Prefer runtime process/Worker values so Cloudflare dashboard vars can change
+  // without rebuilding. Fall back to build-time public Astro env.
+  return readProcessEnv(name) ?? readImportMeta(name as keyof ImportMetaEnv);
+}
+
+export function isBillingEnabled(): boolean {
+  return getEnv('PUBLIC_BILLING_ENABLED') === 'true';
 }
 
 export function getSiteUrl(fallbackOrigin?: string): string {

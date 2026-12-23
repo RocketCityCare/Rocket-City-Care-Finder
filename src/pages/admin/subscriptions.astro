@@ -1,0 +1,214 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminFlash from '../../components/AdminFlash.astro';
+import { asSingle } from '../../lib/admin';
+import { subscriptionStatusLabel } from '../../lib/billing';
+import { formatDateTime } from '../../lib/format';
+import { computeMrr, formatUsdFromCents, getPlan } from '../../lib/plans';
+import { billingModeLabel, getBillingConfig } from '../../lib/stripe';
+import type { Tables } from '../../lib/supabase/types';
+
+const supabase = Astro.locals.supabase;
+if (!supabase || !Astro.locals.user || !Astro.locals.isAdmin) {
+  return Astro.redirect('/auth/login?next=%2Fadmin%2Fsubscriptions');
+}
+
+const config = getBillingConfig();
+const saved = Astro.url.searchParams.get('saved');
+const error = Astro.url.searchParams.get('error');
+const statusFilter = Astro.url.searchParams.get('status') ?? 'all';
+const planFilter = Astro.url.searchParams.get('plan') ?? 'all';
+const q = Astro.url.searchParams.get('q')?.trim() ?? '';
+
+const [{ data: subscriptions, error: loadError }, { data: providers }, { data: events }] = await Promise.all([
+  supabase
+    .from('provider_subscriptions')
+    .select('*, providers ( id, name, slug, status, owner_id )')
+    .order('updated_at', { ascending: false }),
+  supabase.from('providers').select('id, name, slug, status, owner_id').order('name'),
+  supabase
+    .from('billing_webhook_events')
+    .select('id, stripe_event_id, event_type, livemode, status, processed_at, error_message')
+    .order('processed_at', { ascending: false })
+    .limit(25),
+]);
+
+const rows = subscriptions ?? [];
+const mrr = computeMrr(rows);
+const providerRows = providers ?? [];
+const subscribedIds = new Set(rows.map((row) => row.provider_id));
+const unsubscribed = providerRows.filter((provider) => !subscribedIds.has(provider.id));
+
+const filtered = rows.filter((row) => {
+  if (statusFilter !== 'all' && row.status !== statusFilter) return false;
+  if (planFilter !== 'all' && row.plan_tier !== planFilter) return false;
+  if (!q) return true;
+  const listing = asSingle(row.providers as Pick<Tables<'providers'>, 'id' | 'name' | 'slug' | 'status' | 'owner_id'> | Array<Pick<Tables<'providers'>, 'id' | 'name' | 'slug' | 'status' | 'owner_id'>> | null);
+  return `${listing?.name ?? ''} ${row.plan_tier} ${row.status}`.toLowerCase().includes(q.toLowerCase());
+});
+---
+<AdminLayout
+  meta={{
+    title: 'Subscription management',
+    description: 'Review live recurring revenue, provider memberships, payment failures, and verified Stripe webhook events.',
+    path: '/admin/subscriptions',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Subscription management</h1>
+    <p>Revenue figures come from recorded subscription rows. When nobody is paying, MRR is $0.00. Complimentary admin grants are excluded from MRR.</p>
+  </Fragment>
+
+  <AdminFlash saved={saved} error={error} />
+  {loadError && <p class="error-text" role="alert">Subscriptions could not be loaded. Apply migration 008 if the new billing tables are missing.</p>}
+
+  <p>
+    <span class="badge gold">{billingModeLabel(config)}</span>
+    {config.usingTestKey && <span class="badge">Stripe Test Mode</span>}
+  </p>
+  {!config.billingEnabled && (
+    <p class="notice">Free Launch Mode is on. Checkout stays closed until PUBLIC_BILLING_ENABLED=true and Stripe secrets are set.</p>
+  )}
+
+  <div class="admin-stats">
+    <article class="card">
+      <h2>Active MRR</h2>
+      <p class="stat-value">{formatUsdFromCents(mrr.activeMrrCents)}</p>
+    </article>
+    <article class="card">
+      <h2>Active Featured</h2>
+      <p class="stat-value">{mrr.activeFeaturedCount} × $19</p>
+    </article>
+    <article class="card">
+      <h2>Active Premium</h2>
+      <p class="stat-value">{mrr.activePremiumCount} × $39</p>
+    </article>
+    <article class="card">
+      <h2>Past-due at-risk MRR</h2>
+      <p class="stat-value">{formatUsdFromCents(mrr.pastDueMrrCents)}</p>
+    </article>
+    <article class="card">
+      <h2>Canceled</h2>
+      <p class="stat-value">{mrr.canceledCount}</p>
+    </article>
+  </div>
+
+  <form class="admin-search card" method="get" action="/admin/subscriptions">
+    <label>
+      Search
+      <input type="search" name="q" value={q} placeholder="Listing name, plan, or status" />
+    </label>
+    <label>
+      Status
+      <select name="status">
+        <option value="all" selected={statusFilter === 'all'}>All statuses</option>
+        <option value="active" selected={statusFilter === 'active'}>Active</option>
+        <option value="trialing" selected={statusFilter === 'trialing'}>Trialing</option>
+        <option value="past_due" selected={statusFilter === 'past_due'}>Past due</option>
+        <option value="canceled" selected={statusFilter === 'canceled'}>Canceled</option>
+        <option value="inactive" selected={statusFilter === 'inactive'}>Inactive</option>
+      </select>
+    </label>
+    <label>
+      Plan
+      <select name="plan">
+        <option value="all" selected={planFilter === 'all'}>All plans</option>
+        <option value="free" selected={planFilter === 'free'}>Free</option>
+        <option value="featured" selected={planFilter === 'featured'}>Featured</option>
+        <option value="premium" selected={planFilter === 'premium'}>Premium</option>
+      </select>
+    </label>
+    <button type="submit">Filter</button>
+  </form>
+
+  <div class="stack">
+    <h2>Provider subscriptions</h2>
+    {filtered.length === 0 && unsubscribed.length === 0 ? (
+      <div class="empty-state card">
+        <p>No subscription records yet. MRR stays $0.00 until a verified payment or an admin grant is recorded.</p>
+      </div>
+    ) : (
+      filtered.map((row) => {
+        const listing = asSingle(row.providers as Pick<Tables<'providers'>, 'id' | 'name' | 'slug' | 'status' | 'owner_id'> | Array<Pick<Tables<'providers'>, 'id' | 'name' | 'slug' | 'status' | 'owner_id'>> | null);
+        return (
+          <article class="card stack">
+            <div class="listing-heading">
+              <h3>{listing?.name ?? 'Unknown listing'}</h3>
+              <span class="badge">{subscriptionStatusLabel(row.status)}</span>
+            </div>
+            <p>{getPlan(row.plan_tier).name} · {formatUsdFromCents(row.monthly_amount_cents)} / month · {row.billing_mode}</p>
+            {row.current_period_end && <p>Renews or ends {formatDateTime(row.current_period_end)}</p>}
+            {row.cancel_at_period_end && <p class="notice">Cancels at period end.</p>}
+            {row.status === 'past_due' && (
+              <p class="error-text" role="alert">Payment failure{row.last_payment_failed_at ? ` on ${formatDateTime(row.last_payment_failed_at)}` : ''}: {row.last_payment_error ?? 'No Stripe error text recorded.'}</p>
+            )}
+            <div class="admin-actions">
+              <form method="post" action="/api/admin/subscriptions">
+                <input type="hidden" name="provider_id" value={row.provider_id} />
+                <input type="hidden" name="action" value="grant_featured" />
+                <button type="submit">Grant Featured</button>
+              </form>
+              <form method="post" action="/api/admin/subscriptions">
+                <input type="hidden" name="provider_id" value={row.provider_id} />
+                <input type="hidden" name="action" value="grant_premium" />
+                <button type="submit">Grant Premium</button>
+              </form>
+              <form method="post" action="/api/admin/subscriptions">
+                <input type="hidden" name="provider_id" value={row.provider_id} />
+                <input type="hidden" name="action" value="revoke" />
+                <button class="button secondary" type="submit">Revoke paid plan</button>
+              </form>
+            </div>
+          </article>
+        );
+      })
+    )}
+
+    {unsubscribed.length > 0 && (
+      <div class="stack">
+        <h3>Listings without a subscription row</h3>
+        {unsubscribed.map((provider) => (
+          <article class="card stack">
+            <div class="listing-heading">
+              <h3>{provider.name}</h3>
+              <span class="badge">Free Listing</span>
+            </div>
+            <div class="admin-actions">
+              <form method="post" action="/api/admin/subscriptions">
+                <input type="hidden" name="provider_id" value={provider.id} />
+                <input type="hidden" name="action" value="grant_featured" />
+                <button type="submit">Grant Featured</button>
+              </form>
+              <form method="post" action="/api/admin/subscriptions">
+                <input type="hidden" name="provider_id" value={provider.id} />
+                <input type="hidden" name="action" value="grant_premium" />
+                <button type="submit">Grant Premium</button>
+              </form>
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <div class="stack" style="margin-top: 1.5rem;">
+    <h2>Verified Stripe webhook event log</h2>
+    <p class="muted">Only events that passed signature verification are stored. A missing log means Stripe has not delivered a verified webhook yet.</p>
+    {(events ?? []).length === 0 ? (
+      <div class="empty-state card">
+        <p>No verified Stripe webhook events have been recorded.</p>
+      </div>
+    ) : (
+      (events ?? []).map((event) => (
+        <article class="card stack">
+          <div class="listing-heading">
+            <h3>{event.event_type}</h3>
+            <span class="badge">{event.status}</span>
+          </div>
+          <p class="muted">{event.stripe_event_id} · {event.livemode ? 'live' : 'test'} · {formatDateTime(event.processed_at)}</p>
+          {event.error_message && <p class="error-text">{event.error_message}</p>}
+        </article>
+      ))
+    )}
+  </div>
+</AdminLayout>

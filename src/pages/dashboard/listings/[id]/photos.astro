@@ -1,5 +1,6 @@
 ---
 import DashboardLayout from '../../../../layouts/DashboardLayout.astro';
+import { getEntitlementsForProvider } from '../../../../lib/billing';
 import { getOwnedListing, listingStatusLabel } from '../../../../lib/dashboard';
 import { photoPublicUrl } from '../../../../lib/supabase/server';
 
@@ -23,6 +24,7 @@ const { data } = await supabase
   .order('created_at');
 
 const photos = (data ?? []).map((photo) => ({ ...photo, url: photoPublicUrl(photo.storage_path) }));
+const entitlements = await getEntitlementsForProvider(supabase, listing.id);
 const saved = Astro.url.searchParams.get('saved');
 const error = Astro.url.searchParams.get('error');
 const errorMessage =
@@ -30,9 +32,11 @@ const errorMessage =
     ? 'Upload a JPEG, PNG, or WebP image.'
     : error === 'size'
       ? 'Photos must be 3 MB or smaller.'
-      : error
-        ? 'The photo change could not be saved.'
-        : null;
+      : error === 'limit'
+        ? `This membership allows up to ${entitlements.photoLimit} photos.`
+        : error
+          ? 'The photo change could not be saved.'
+          : null;
 ---
 <DashboardLayout
   meta={{
@@ -44,7 +48,7 @@ const errorMessage =
   <Fragment slot="hero">
     <h1>Manage photos</h1>
     <p>{listing.name} · <span class="badge">{listingStatusLabel(listing.status)}</span></p>
-    <p>JPEG, PNG, or WebP only. Maximum size is 3 MB. Files are stored in the provider-photos bucket under this listing’s folder.</p>
+    <p>JPEG, PNG, or WebP only. Maximum size is 3 MB. This membership allows up to {entitlements.photoLimit} photos. Files are stored in the provider-photos bucket under this listing’s folder.</p>
   </Fragment>
 
   {saved && <p class="success-text" role="status">Photos updated.</p>}
@@ -55,7 +59,10 @@ const errorMessage =
     <label>Photo <input id="photo-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'photo-error' : undefined} /></label>
     <label>Alt text <input name="alt_text" required maxlength="160" placeholder="Describe the photo" aria-invalid={errorMessage ? 'true' : undefined} aria-describedby={errorMessage ? 'photo-error' : undefined} /></label>
     <label class="checkbox-row"><input type="checkbox" name="is_primary" value="true" /> Use as cover photo</label>
-    <button type="submit">Upload photo</button>
+    <button type="submit" disabled={photos.length >= entitlements.photoLimit}>Upload photo</button>
+    {photos.length >= entitlements.photoLimit && (
+      <p class="muted">You have reached the {entitlements.photoLimit}-photo limit for the {entitlements.name} plan.</p>
+    )}
   </form>
 
   {photos.length === 0 ? (

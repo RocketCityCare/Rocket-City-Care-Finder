@@ -64,7 +64,10 @@ const approvedProviders = approved ?? [];
         </label>
         <label>
           Tier
-          <input name="tier" value="featured" maxlength="40" required />
+          <select name="tier" required>
+            <option value="featured">Featured</option>
+            <option value="premium">Premium</option>
+          </select>
         </label>
         <label>
           Starts at

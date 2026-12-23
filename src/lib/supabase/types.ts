@@ -140,6 +140,61 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_webhook_events: {
+        Row: {
+          error_message: string | null
+          event_type: string
+          id: string
+          livemode: boolean
+          payload_summary: NonNullable<Json>
+          processed_at: string
+          provider_id: string | null
+          status: string
+          stripe_event_id: string
+          subscription_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          error_message?: string | null
+          event_type: string
+          id?: string
+          livemode?: boolean
+          payload_summary?: NonNullable<Json>
+          processed_at?: string
+          provider_id?: string | null
+          status?: string
+          stripe_event_id: string
+          subscription_id?: string | null
+        }
+        Update: {
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          livemode?: boolean
+          payload_summary?: NonNullable<Json>
+          processed_at?: string
+          provider_id?: string | null
+          status?: string
+          stripe_event_id?: string
+          subscription_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_webhook_events_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_webhook_events_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "provider_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       featured_placements: {
         Row: {
           created_at: string
@@ -148,8 +203,12 @@ export type Database = {
           id: string
           is_active: boolean
           notes: string | null
+          payment_event_id: string | null
+          priority_rank: number
           provider_id: string
+          source: string
           starts_at: string
+          subscription_id: string | null
           tier: string
         }
         ComputedFields: never
@@ -160,8 +219,12 @@ export type Database = {
           id?: string
           is_active?: boolean
           notes?: string | null
+          payment_event_id?: string | null
+          priority_rank?: number
           provider_id: string
+          source?: string
           starts_at?: string
+          subscription_id?: string | null
           tier?: string
         }
         Update: {
@@ -171,8 +234,12 @@ export type Database = {
           id?: string
           is_active?: boolean
           notes?: string | null
+          payment_event_id?: string | null
+          priority_rank?: number
           provider_id?: string
+          source?: string
           starts_at?: string
+          subscription_id?: string | null
           tier?: string
         }
         Relationships: [
@@ -188,6 +255,13 @@ export type Database = {
             columns: ["provider_id"]
             isOneToOne: false
             referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "featured_placements_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "provider_subscriptions"
             referencedColumns: ["id"]
           },
         ]
@@ -335,6 +409,121 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      provider_listing_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          provider_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          provider_id: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          provider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_listing_events_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_subscriptions: {
+        Row: {
+          billing_mode: string
+          billing_provider: string | null
+          cancel_at_period_end: boolean
+          canceled_at: string | null
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          external_customer_id: string | null
+          external_subscription_id: string | null
+          id: string
+          last_payment_error: string | null
+          last_payment_failed_at: string | null
+          monthly_amount_cents: number
+          owner_id: string | null
+          plan_tier: string
+          provider_id: string
+          status: string
+          stripe_price_id: string | null
+          updated_at: string
+          verified_payment_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          billing_mode?: string
+          billing_provider?: string | null
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          external_customer_id?: string | null
+          external_subscription_id?: string | null
+          id?: string
+          last_payment_error?: string | null
+          last_payment_failed_at?: string | null
+          monthly_amount_cents?: number
+          owner_id?: string | null
+          plan_tier?: string
+          provider_id: string
+          status?: string
+          stripe_price_id?: string | null
+          updated_at?: string
+          verified_payment_at?: string | null
+        }
+        Update: {
+          billing_mode?: string
+          billing_provider?: string | null
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          external_customer_id?: string | null
+          external_subscription_id?: string | null
+          id?: string
+          last_payment_error?: string | null
+          last_payment_failed_at?: string | null
+          monthly_amount_cents?: number
+          owner_id?: string | null
+          plan_tier?: string
+          provider_id?: string
+          status?: string
+          stripe_price_id?: string | null
+          updated_at?: string
+          verified_payment_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_subscriptions_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_subscriptions_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       provider_categories: {
         Row: {
@@ -532,7 +721,34 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      provider_inquiry_stats: {
+        Row: {
+          availability_requests: number | null
+          general_inquiries: number | null
+          inquiries_last_30_days: number | null
+          latest_inquiry_at: string | null
+          owner_id: string | null
+          provider_id: string | null
+          total_inquiries: number | null
+          unread_inquiries: number | null
+        }
+        Relationships: []
+      }
+      provider_monthly_analytics: {
+        Row: {
+          availability_requests: number | null
+          general_inquiries: number | null
+          inquiries: number | null
+          month_start: string | null
+          owner_id: string | null
+          phone_clicks: number | null
+          profile_views: number | null
+          provider_id: string | null
+          read_inquiries: number | null
+          website_clicks: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never

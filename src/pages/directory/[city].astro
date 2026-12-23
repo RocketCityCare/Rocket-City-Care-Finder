@@ -5,7 +5,8 @@ import FilterForm from '../../components/FilterForm.astro';
 import FaqSection from '../../components/FaqSection.astro';
 import RelatedGuides from '../../components/RelatedGuides.astro';
 import { getCategories, getCityBySlug, isKnownCitySlug } from '../../lib/data/reference';
-import { listApprovedProviders } from '../../lib/data/providers';
+import { listApprovedProviders, listPremiumProviders } from '../../lib/data/providers';
+import ProviderCard from '../../components/ProviderCard.astro';
 import { publicPageJsonLd } from '../../lib/seo/jsonld';
 import { getCityGuide } from '../../lib/seo/cityGuides';
 
@@ -24,6 +25,7 @@ const [categories, results] = await Promise.all([
   getCategories(),
   listApprovedProviders({ city: slug }),
 ]);
+const premium = await listPremiumProviders(slug);
 const cities = [city];
 const title = guide?.title ?? `Childcare in ${city.name}, Alabama`;
 const description =
@@ -72,6 +74,18 @@ const faqs = guide?.faqs ?? [];
   ))}
 
   <FaqSection faqs={faqs} />
+
+  {premium.length > 0 && (
+    <section class="section">
+      <div class="container stack">
+        <h2>Premium Spotlight</h2>
+        <p>These approved {city.name} listings currently have an active Premium sponsored placement.</p>
+        <div class="grid-2">
+          {premium.map((provider) => <ProviderCard provider={provider} />)}
+        </div>
+      </div>
+    </section>
+  )}
 
   <section class="section">
     <div class="container stack">

@@ -63,6 +63,7 @@ Every sample card and profile shows the banner **Development Sample — Not a Re
 | `npm run dev` | Local Astro development server |
 | `npm run build` | Type-check and build for Cloudflare |
 | `npm run preview:wrangler` | Preview the production Worker locally |
+| `npm run test:billing` | Check plan math, webhook signatures, Free Launch Mode, and preview HTTP responses |
 
 ## Database
 
@@ -74,8 +75,12 @@ Migrations live in `supabase/migrations/`:
 4. `004_seed_north_alabama_reference.sql`
 5. `005_public_site_extensions.sql`
 6. `006_authenticated_owned_listing_submit.sql`
+7. `007_complete_backend_hardening.sql`
+8. `008_monetization_stripe_billing.sql`
 
 The seed files add cities and categories only. They do not add businesses.
+
+Paid subscriptions stay in Free Launch Mode until you follow [BILLING_SETUP.md](./BILLING_SETUP.md).
 
 ## Deployment
 

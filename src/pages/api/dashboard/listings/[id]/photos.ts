@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { getEntitlementsForProvider } from '../../../../../lib/billing';
 import { getOwnedListing, isAllowedPhoto, photoExtension } from '../../../../../lib/dashboard';
 
 export const POST: APIRoute = async ({ request, redirect, locals, params }) => {
@@ -42,6 +43,12 @@ export const POST: APIRoute = async ({ request, redirect, locals, params }) => {
       .from('provider_photos')
       .select('id', { count: 'exact', head: true })
       .eq('provider_id', listing.id);
+
+    const entitlements = await getEntitlementsForProvider(supabase, listing.id);
+    if ((count ?? 0) >= entitlements.photoLimit) {
+      await supabase.storage.from('provider-photos').remove([storagePath]);
+      return redirect(`${back}?error=limit`);
+    }
 
     const { error: insertError } = await supabase.from('provider_photos').insert({
       provider_id: listing.id,

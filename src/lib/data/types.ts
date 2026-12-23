@@ -12,6 +12,12 @@ export type ProviderRecord = ProviderRow & {
   isDevSample?: boolean;
   sampleBanner?: string;
   isFeatured?: boolean;
+  isPremium?: boolean;
+  placementTier?: 'free' | 'featured' | 'premium';
+  priorityRank?: number;
+  publicWebsite?: boolean;
+  photoLimit?: number;
+  badgeLabel?: string | null;
 };
 
 export type DirectoryFilters = {
