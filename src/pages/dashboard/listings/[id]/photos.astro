@@ -1,0 +1,111 @@
+---
+import DashboardLayout from '../../../../layouts/DashboardLayout.astro';
+import { getOwnedListing, listingStatusLabel } from '../../../../lib/dashboard';
+import { photoPublicUrl } from '../../../../lib/supabase/server';
+
+const supabase = Astro.locals.supabase;
+const user = Astro.locals.user;
+const listingId = Astro.params.id ?? '';
+if (!supabase || !user) {
+  return Astro.redirect(`/auth/login?next=${encodeURIComponent(`/dashboard/listings/${listingId}/photos`)}`);
+}
+
+const listing = await getOwnedListing(supabase, listingId, user.id);
+if (!listing) {
+  return new Response('Listing not found', { status: 404 });
+}
+
+const { data } = await supabase
+  .from('provider_photos')
+  .select('*')
+  .eq('provider_id', listing.id)
+  .order('sort_order')
+  .order('created_at');
+
+const photos = (data ?? []).map((photo) => ({ ...photo, url: photoPublicUrl(photo.storage_path) }));
+const saved = Astro.url.searchParams.get('saved');
+const error = Astro.url.searchParams.get('error');
+const errorMessage =
+  error === 'type'
+    ? 'Upload a JPEG, PNG, or WebP image.'
+    : error === 'size'
+      ? 'Photos must be 3 MB or smaller.'
+      : error
+        ? 'The photo change could not be saved.'
+        : null;
+---
+<DashboardLayout
+  meta={{
+    title: `Photos for ${listing.name}`,
+    description: 'Upload, feature, and delete photos for a listing you own.',
+    path: `/dashboard/listings/${listing.id}/photos`,
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Manage photos</h1>
+    <p>{listing.name} · <span class="badge">{listingStatusLabel(listing.status)}</span></p>
+    <p>JPEG, PNG, or WebP only. Maximum size is 3 MB. Files are stored in the provider-photos bucket under this listing’s folder.</p>
+  </Fragment>
+
+  {saved && <p class="success-text" role="status">Photos updated.</p>}
+  {errorMessage && <p class="error-text" role="alert">{errorMessage}</p>}
+
+  <form class="form-card card stack" method="post" action={`/api/dashboard/listings/${listing.id}/photos`} enctype="multipart/form-data">
+    <input type="hidden" name="action" value="upload" />
+    <label>Photo <input id="photo-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required /></label>
+    <label>Alt text <input name="alt_text" required maxlength="160" placeholder="Describe the photo" /></label>
+    <label class="checkbox-row"><input type="checkbox" name="is_primary" value="true" /> Use as cover photo</label>
+    <button type="submit">Upload photo</button>
+  </form>
+
+  {photos.length === 0 ? (
+    <div class="empty-state card">
+      <h2>No photos yet</h2>
+      <p>Upload a photo to show families what the program looks like. Nothing is published until the listing is approved.</p>
+    </div>
+  ) : (
+    <div class="gallery photo-manager">
+      {photos.map((photo) => (
+        <article class="card stack">
+          {photo.url && <img src={photo.url} alt={photo.alt_text} />}
+          <p>{photo.alt_text}</p>
+          {photo.is_primary && <p class="badge gold">Cover photo</p>}
+          {!photo.is_primary && (
+            <form method="post" action={`/api/dashboard/listings/${listing.id}/photos`}>
+              <input type="hidden" name="action" value="primary" />
+              <input type="hidden" name="photo_id" value={photo.id} />
+              <button type="submit">Set as cover photo</button>
+            </form>
+          )}
+          <form method="post" action={`/api/dashboard/listings/${listing.id}/photos`}>
+            <input type="hidden" name="action" value="delete" />
+            <input type="hidden" name="photo_id" value={photo.id} />
+            <button type="submit" class="button-secondary">Delete photo</button>
+          </form>
+        </article>
+      ))}
+    </div>
+  )}
+</DashboardLayout>
+
+<script>
+  const input = document.getElementById('photo-file');
+  if (input instanceof HTMLInputElement) {
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!allowed.includes(file.type)) {
+        input.setCustomValidity('Upload a JPEG, PNG, or WebP image.');
+        input.reportValidity();
+        return;
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        input.setCustomValidity('Photos must be 3 MB or smaller.');
+        input.reportValidity();
+        return;
+      }
+      input.setCustomValidity('');
+    });
+  }
+</script>

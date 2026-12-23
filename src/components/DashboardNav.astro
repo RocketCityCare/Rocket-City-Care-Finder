@@ -1,0 +1,13 @@
+---
+const path = Astro.url.pathname;
+const links = [
+  { href: '/dashboard', label: 'Overview' },
+  { href: '/dashboard/inquiries', label: 'Inquiries' },
+  { href: '/dashboard/claims', label: 'Claims' },
+];
+---
+<nav class="dashboard-nav" aria-label="Provider dashboard">
+  {links.map((link) => (
+    <a href={link.href} aria-current={path === link.href ? 'page' : undefined}>{link.label}</a>
+  ))}
+</nav>

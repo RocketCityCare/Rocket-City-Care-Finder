@@ -1,13 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Honeypot from '../components/Honeypot.astro';
-import { createCookieClient } from '../lib/supabase/server';
 import { getProviderBySlug } from '../lib/data/providers';
 
 const slug = Astro.url.searchParams.get('provider') ?? '';
 const provider = slug ? await getProviderBySlug(slug) : null;
-const supabase = createCookieClient(Astro.request, Astro.cookies);
-const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+const user = Astro.locals.user;
 const sent = Astro.url.searchParams.get('sent');
 const error = Astro.url.searchParams.get('error');
 const loginHref = `/auth/login?next=${encodeURIComponent(`/claim${slug ? `?provider=${slug}` : ''}`)}`;

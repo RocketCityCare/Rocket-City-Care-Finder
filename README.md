@@ -7,7 +7,7 @@ The live Supabase project is already migrated. This repository contains the publ
 ## What this site does
 
 - Helps parents browse approved childcare listings with honest empty states
-- Lets providers submit a listing for review or claim an existing approved listing
+- Lets providers register, sign in, submit a listing for review, claim an existing approved listing, and manage owned listings from a dashboard
 - Shows availability, subsidy, and inquiry status only when those details are confirmed
 - Never invents businesses, reviews, ratings, or openings
 
@@ -72,6 +72,7 @@ Migrations live in `supabase/migrations/`:
 3. `003_storage_bucket.sql`
 4. `004_seed_north_alabama_reference.sql`
 5. `005_public_site_extensions.sql`
+6. `006_authenticated_owned_listing_submit.sql`
 
 The seed files add cities and categories only. They do not add businesses.
 

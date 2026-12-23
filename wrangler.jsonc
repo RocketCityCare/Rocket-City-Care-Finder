@@ -12,6 +12,8 @@
     "enabled": true
   },
   "vars": {
-    "PUBLIC_SITE_URL": "https://rocketcitycarefinder.com"
+    "PUBLIC_SITE_URL": "https://rocketcitycarefinder.com",
+    "PUBLIC_SUPABASE_URL": "https://ahgglxrgtrvmqwsoelwf.supabase.co",
+    "PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_zriUty6EgaeXQwuqxbRfxg_51PgOqW1"
   }
 }

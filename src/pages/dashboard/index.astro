@@ -1,0 +1,94 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import { displayName } from '../../lib/auth/session';
+import { listingStatusLabel } from '../../lib/dashboard';
+import { availabilityLabel, formatConfirmedDate } from '../../lib/format';
+
+const supabase = Astro.locals.supabase;
+const user = Astro.locals.user;
+const profile = Astro.locals.profile;
+const passwordUpdated = Astro.url.searchParams.get('password_updated');
+const submitted = Astro.url.searchParams.get('submitted');
+
+if (!supabase || !user) {
+  return Astro.redirect('/auth/login?next=%2Fdashboard');
+}
+
+const [{ data: listings }, { data: inquiries }, { data: claims }] = await Promise.all([
+  supabase.from('providers').select('*').eq('owner_id', user.id).order('updated_at', { ascending: false }),
+  supabase.from('parent_inquiries').select('id, is_read'),
+  supabase.from('listing_claims').select('id, status').eq('claimant_id', user.id),
+]);
+
+const owned = listings ?? [];
+const inquiryRows = inquiries ?? [];
+const unreadCount = inquiryRows.filter((row) => !row.is_read).length;
+const pendingClaims = (claims ?? []).filter((row) => row.status === 'pending').length;
+const name = displayName(user, profile);
+---
+<DashboardLayout
+  meta={{
+    title: 'Provider dashboard',
+    description: 'Manage your Rocket City Care Finder listings, availability, photos, inquiries, and claims.',
+    path: '/dashboard',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Welcome, {name}</h1>
+    <p class="muted">{user.email}</p>
+    <p><span class="badge gold">{profile?.role ?? 'provider'}</span></p>
+    {passwordUpdated && <p class="success-text" role="status">Your password was updated.</p>}
+    {submitted && <p class="success-text" role="status">Your listing was submitted for review and is attached to this account.</p>}
+  </Fragment>
+
+  <div class="grid-3 dashboard-stats">
+    <article class="card">
+      <h2>Owned listings</h2>
+      <p class="stat-value">{owned.length}</p>
+    </article>
+    <article class="card">
+      <h2>Parent inquiries</h2>
+      <p class="stat-value">{unreadCount} unread / {inquiryRows.length} total</p>
+    </article>
+    <article class="card">
+      <h2>Pending claims</h2>
+      <p class="stat-value">{pendingClaims}</p>
+    </article>
+  </div>
+
+  {owned.length === 0 ? (
+    <div class="empty-state card stack">
+      <h2>No listings yet</h2>
+      <p>When you submit a new childcare business while signed in, it is saved to this account as pending review. You can also claim an existing approved listing.</p>
+      <div class="pill-row">
+        <a class="button" href="/submit">Submit a Childcare Business</a>
+        <a class="button secondary" href="/claim">Claim an Existing Listing</a>
+      </div>
+    </div>
+  ) : (
+    <div class="stack">
+      <h2>Your listings</h2>
+      {owned.map((listing) => (
+        <article class="card stack">
+          <div class="listing-heading">
+            <h3>{listing.name}</h3>
+            <span class="badge">{listingStatusLabel(listing.status)}</span>
+          </div>
+          <p>{availabilityLabel(listing.availability, listing.availability_confirmed_at)}</p>
+          <p class="muted">Last confirmed: {formatConfirmedDate(listing.availability_confirmed_at)}</p>
+          {listing.status === 'rejected' && listing.rejection_reason && (
+            <p class="error-text">Review note: {listing.rejection_reason}</p>
+          )}
+          <div class="pill-row">
+            <a class="button" href={`/dashboard/listings/${listing.id}/edit`}>Edit Profile</a>
+            <a class="button secondary" href={`/dashboard/listings/${listing.id}/availability`}>Confirm Availability</a>
+            <a class="button secondary" href={`/dashboard/listings/${listing.id}/photos`}>Manage Photos</a>
+            {listing.status === 'approved' && (
+              <a class="button secondary" href={`/providers/${listing.slug}`}>View Public Page</a>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  )}
+</DashboardLayout>

@@ -20,6 +20,11 @@ const error = Astro.url.searchParams.get('error');
       <div class="stack">
         <h1>Submit a childcare business</h1>
         <p>Use this form to ask for a new listing. The submission is saved as pending and stays hidden from the public directory until an admin reviews it.</p>
+        {Astro.locals.user ? (
+          <p>You are signed in, so this listing will be attached to your provider account after it is submitted.</p>
+        ) : (
+          <p><a href="/auth/login?next=%2Fsubmit">Sign in</a> before submitting if you want the listing saved to your dashboard.</p>
+        )}
         <div class="notice">
           <p>License verification is not automatic. A submitted license number, if you have one, is reviewed later. We will not mark a program as accepting children or inquiries without confirmation.</p>
         </div>

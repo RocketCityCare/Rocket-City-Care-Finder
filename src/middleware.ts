@@ -1,4 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
+import { isDashboardPath, loginPath } from './lib/auth/redirect';
+import { loadAuthContext } from './lib/auth/session';
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -11,15 +13,41 @@ const SECURITY_HEADERS: Record<string, string> = {
     "default-src 'self'; img-src 'self' data: https://ahgglxrgtrvmqwsoelwf.supabase.co; connect-src 'self' https://ahgglxrgtrvmqwsoelwf.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
 };
 
-export const onRequest = defineMiddleware(async (_context, next) => {
-  const response = await next();
-  const headers = new Headers(response.headers);
+function applySecurityHeaders(response: Response): Response {
+  const headers = new Headers();
+  response.headers.forEach((value, key) => {
+    if (key.toLowerCase() === 'set-cookie') return;
+    headers.set(key, value);
+  });
+
+  const cookies =
+    typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [];
+  for (const cookie of cookies) {
+    headers.append('Set-Cookie', cookie);
+  }
+
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
     if (!headers.has(key)) headers.set(key, value);
   }
+
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
   });
+}
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const auth = await loadAuthContext(context.request, context.cookies);
+  context.locals.supabase = auth.supabase;
+  context.locals.user = auth.user;
+  context.locals.profile = auth.profile;
+
+  if (isDashboardPath(context.url.pathname) && !auth.user) {
+    const nextPath = `${context.url.pathname}${context.url.search}`;
+    return applySecurityHeaders(context.redirect(loginPath(nextPath), 302));
+  }
+
+  const response = await next();
+  return applySecurityHeaders(response);
 });

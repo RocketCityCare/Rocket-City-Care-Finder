@@ -1,28 +1,47 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { safeInternalPath } from '../../lib/auth/redirect';
 
-const next = Astro.url.searchParams.get('next') || '/claim';
+if (Astro.locals.user) {
+  return Astro.redirect(safeInternalPath(Astro.url.searchParams.get('next'), '/dashboard'));
+}
+
+const next = safeInternalPath(Astro.url.searchParams.get('next'), '/dashboard');
 const error = Astro.url.searchParams.get('error');
+const errorMessage =
+  error === 'unconfirmed'
+    ? 'Confirm your email address before signing in. Check your inbox for the confirmation link.'
+    : error === 'callback'
+      ? 'The sign-in link could not be completed. Request a new email or try signing in again.'
+      : error === 'config'
+        ? 'Sign-in is unavailable because the site is missing its public Supabase configuration.'
+        : error
+          ? 'Sign-in failed. Check your email and password, then try again.'
+          : null;
 ---
 <BaseLayout
   meta={{
-    title: 'Provider sign in',
-    description: 'Sign in to claim a Rocket City Care Finder listing. Account tools continue in a later milestone.',
+    title: 'Provider login',
+    description: 'Sign in to manage your Rocket City Care Finder listings, inquiries, and claims.',
     path: '/auth/login',
     noindex: true,
   }}
 >
   <section class="page-hero">
-    <div class="container" style="max-width: 36rem;">
-      <h1>Provider sign in</h1>
-      <p>Sign in with the email and password for your provider account. This page is the Milestone 5 sign-in shell: it can authenticate with Supabase, and fuller account tools will follow.</p>
+    <div class="container auth-shell">
+      <h1>Provider login</h1>
+      <p>Sign in with the email and password for your provider account. After you sign in you can manage listings, confirm availability, and review parent inquiries.</p>
       <form class="form-card card stack" method="post" action="/api/auth/login">
-        {error && <p class="error-text">Sign-in failed. Check your email and password, then try again.</p>}
+        {errorMessage && <p class="error-text" role="alert">{errorMessage}</p>}
         <input type="hidden" name="next" value={next} />
         <label>Email <input type="email" name="email" required maxlength="254" autocomplete="username" /></label>
         <label>Password <input type="password" name="password" required minlength="8" maxlength="200" autocomplete="current-password" /></label>
         <button type="submit">Sign in</button>
       </form>
+      <p class="auth-links">
+        <a href="/auth/register">Create a provider account</a>
+        <a href="/auth/reset-password">Forgot password?</a>
+      </p>
     </div>
   </section>
 </BaseLayout>
