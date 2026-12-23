@@ -1,4 +1,5 @@
 import { getDevSampleBySlug, getDevSampleProviders } from '../dev/sampleProviders';
+import { sanitizeSearchQuery } from '../security';
 import { getPlan, publicBadgeLabel } from '../plans';
 import { createAnonClient } from '../supabase/server';
 import type { CategoryRow, CityRow, DirectoryFilters, PhotoRow, ProviderRecord, ProviderRow } from './types';
@@ -138,7 +139,8 @@ export async function listApprovedProviders(filters: DirectoryFilters = {}): Pro
   if (filters.special_needs) query = query.eq('special_needs_experience', true);
   if (filters.accepting_inquiries) query = query.eq('accepting_inquiries', true);
   if (filters.age_group) query = query.contains('age_groups', [filters.age_group]);
-  if (filters.q) query = query.or(`name.ilike.%${filters.q}%,summary.ilike.%${filters.q}%,description.ilike.%${filters.q}%`);
+  const safeQ = sanitizeSearchQuery(filters.q);
+  if (safeQ) query = query.or(`name.ilike.%${safeQ}%,summary.ilike.%${safeQ}%,description.ilike.%${safeQ}%`);
 
   const { data, error } = await query;
   if (error || !data) {
@@ -222,15 +224,20 @@ export async function listApprovedProviderSlugs(): Promise<string[]> {
   return [...sampleSlugs, ...data.map((row) => row.slug)];
 }
 
+const ALLOWED_AGE_GROUPS = new Set(['infant', 'toddler', 'preschool', 'school_age']);
+const ALLOWED_HOURS_TYPES = new Set(['standard', 'extended', 'evening_weekend', '24_hour']);
+
 export function parseDirectoryFilters(params: URLSearchParams): DirectoryFilters {
   const truthy = (key: string) => params.get(key) === 'true' || params.get(key) === 'on';
-  const q = params.get('q')?.trim();
+  const q = sanitizeSearchQuery(params.get('q'));
+  const rawAge = params.get('age_group')?.trim() ?? '';
+  const rawHours = params.get('hours')?.trim() ?? '';
   return {
-    q: q || undefined,
-    city: params.get('city') || undefined,
-    category: params.get('category') || undefined,
-    age_group: params.get('age_group') || undefined,
-    hours: params.get('hours') || undefined,
+    q,
+    city: params.get('city')?.trim() || undefined,
+    category: params.get('category')?.trim() || undefined,
+    age_group: ALLOWED_AGE_GROUPS.has(rawAge) ? rawAge : undefined,
+    hours: ALLOWED_HOURS_TYPES.has(rawHours) ? rawHours : undefined,
     weekend: truthy('weekend') || undefined,
     part_time: truthy('part_time') || undefined,
     infant_care: truthy('infant_care') || undefined,

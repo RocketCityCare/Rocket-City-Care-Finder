@@ -59,6 +59,10 @@ export const POST: APIRoute = async ({ request }) => {
     return json(400, { error: 'Stripe event is missing an id or type.' });
   }
 
+  if (event.livemode && config.stripeMode !== 'live') {
+    return json(400, { error: 'Live Stripe webhook events are blocked while STRIPE_MODE is not live.' });
+  }
+
   const service = createServiceClient();
   if (!service) {
     return json(503, { error: 'Server billing credentials are not configured.' });
@@ -69,7 +73,7 @@ export const POST: APIRoute = async ({ request }) => {
     .select('id, status')
     .eq('stripe_event_id', event.id)
     .maybeSingle();
-  if (existing) {
+  if (existing && existing.status !== 'failed') {
     return json(200, { received: true, duplicate: true });
   }
 
@@ -182,7 +186,7 @@ export const POST: APIRoute = async ({ request }) => {
     subscription: asString(object.subscription) ?? asString(asRecord(object.subscription)?.id),
   };
 
-  const { error: insertError } = await service.from('billing_webhook_events').insert({
+  const eventRecord = {
     stripe_event_id: event.id,
     event_type: event.type,
     livemode: Boolean(event.livemode),
@@ -191,7 +195,12 @@ export const POST: APIRoute = async ({ request }) => {
     status,
     error_message: errorMessage,
     payload_summary: summary,
-  });
+    processed_at: new Date().toISOString(),
+  };
+
+  const { error: insertError } = existing
+    ? await service.from('billing_webhook_events').update(eventRecord).eq('id', existing.id)
+    : await service.from('billing_webhook_events').insert(eventRecord);
 
   if (insertError && !insertError.message.toLowerCase().includes('duplicate')) {
     return json(500, { error: 'The webhook was verified but could not be recorded.' });

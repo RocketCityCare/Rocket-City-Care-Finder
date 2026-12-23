@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { safeHttpUrl } from './security';
 
 const honeypot = z.string().max(0).optional().or(z.literal(''));
 
@@ -32,7 +33,7 @@ export const submitProviderSchema = z.object({
   zip_code: z.string().trim().max(12).optional().or(z.literal('')),
   phone: z.string().trim().max(40).optional().or(z.literal('')),
   email: z.string().trim().email().max(254),
-  website_url: z.string().trim().url().max(300).optional().or(z.literal('')),
+  website_url: z.string().trim().max(300).refine((v) => !v || safeHttpUrl(v) !== null, { message: 'Website must start with http:// or https://.' }).optional().or(z.literal('')),
   hours_text: z.string().trim().max(500).optional().or(z.literal('')),
   submitted_by_email: z.string().trim().email().max(254),
   category_ids: z.array(z.string().uuid()).min(1),
@@ -93,7 +94,7 @@ export const listingEditSchema = z.object({
   zip_code: optionalText(12),
   phone: optionalText(40),
   email: z.string().trim().email().max(254).optional().or(z.literal('')),
-  website_url: z.string().trim().url().max(300).optional().or(z.literal('')),
+  website_url: z.string().trim().max(300).refine((v) => !v || safeHttpUrl(v) !== null, { message: 'Website must start with http:// or https://.' }).optional().or(z.literal('')),
   hours_text: optionalText(500),
   license_number: optionalText(80),
   operating_hours_type: z.enum(['standard', 'extended', 'evening_weekend', '24_hour', '']).optional(),

@@ -1,6 +1,7 @@
 import { SITE_NAME, SITE_TAGLINE } from '../constants';
 import { absoluteUrl } from './metadata';
 import type { ProviderRecord } from '../data/types';
+import { safeHttpUrl } from '../security';
 
 export type FaqItem = {
   question: string;
@@ -100,7 +101,8 @@ export function providerJsonLd(provider: ProviderRecord, origin?: string) {
   }
   if (provider.phone) data.telephone = provider.phone;
   if (provider.email) data.email = provider.email;
-  if (provider.website_url && provider.publicWebsite) data.sameAs = provider.website_url;
+  const safeWebsite = safeHttpUrl(provider.website_url);
+  if (safeWebsite && provider.publicWebsite) data.sameAs = safeWebsite;
   if (provider.hours_text) data.openingHours = provider.hours_text;
 
   return data;

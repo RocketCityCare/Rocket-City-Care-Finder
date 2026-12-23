@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getEntitlementsForProvider } from '../../../../../lib/billing';
 import { getOwnedListing, isAllowedPhoto, photoExtension } from '../../../../../lib/dashboard';
+import { matchesImageMagicBytes } from '../../../../../lib/security';
 
 export const POST: APIRoute = async ({ request, redirect, locals, params }) => {
   const listingId = params.id ?? '';
@@ -26,18 +27,8 @@ export const POST: APIRoute = async ({ request, redirect, locals, params }) => {
 
     const ext = photoExtension(file.type);
     if (!ext) return redirect(`${back}?error=type`);
-    const storagePath = `${listing.id}/${crypto.randomUUID()}.${ext}`;
     const bytes = new Uint8Array(await file.arrayBuffer());
-
-    const { error: uploadError } = await supabase.storage.from('provider-photos').upload(storagePath, bytes, {
-      contentType: file.type,
-      upsert: false,
-    });
-    if (uploadError) return redirect(`${back}?error=1`);
-
-    if (makePrimary) {
-      await supabase.from('provider_photos').update({ is_primary: false }).eq('provider_id', listing.id);
-    }
+    if (!matchesImageMagicBytes(bytes, file.type)) return redirect(`${back}?error=type`);
 
     const { count } = await supabase
       .from('provider_photos')
@@ -46,8 +37,18 @@ export const POST: APIRoute = async ({ request, redirect, locals, params }) => {
 
     const entitlements = await getEntitlementsForProvider(supabase, listing.id);
     if ((count ?? 0) >= entitlements.photoLimit) {
-      await supabase.storage.from('provider-photos').remove([storagePath]);
       return redirect(`${back}?error=limit`);
+    }
+
+    const storagePath = `${listing.id}/${crypto.randomUUID()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from('provider-photos').upload(storagePath, bytes, {
+      contentType: file.type,
+      upsert: false,
+    });
+    if (uploadError) return redirect(`${back}?error=1`);
+
+    if (makePrimary) {
+      await supabase.from('provider_photos').update({ is_primary: false }).eq('provider_id', listing.id);
     }
 
     const { error: insertError } = await supabase.from('provider_photos').insert({

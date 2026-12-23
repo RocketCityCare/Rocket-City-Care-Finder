@@ -10,10 +10,10 @@ const SECURITY_HEADERS: Record<string, string> = {
   'X-DNS-Prefetch-Control': 'off',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Content-Security-Policy':
-    "default-src 'self'; img-src 'self' data: https://ahgglxrgtrvmqwsoelwf.supabase.co; connect-src 'self' https://ahgglxrgtrvmqwsoelwf.supabase.co https://cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "default-src 'self'; img-src 'self' data: https://ahgglxrgtrvmqwsoelwf.supabase.co; connect-src 'self' https://ahgglxrgtrvmqwsoelwf.supabase.co https://cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
 };
 
-function applySecurityHeaders(response: Response): Response {
+function applySecurityHeaders(response: Response, isHttps = false): Response {
   const headers = new Headers();
   response.headers.forEach((value, key) => {
     if (key.toLowerCase() === 'set-cookie') return;
@@ -28,6 +28,9 @@ function applySecurityHeaders(response: Response): Response {
 
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
     if (!headers.has(key)) headers.set(key, value);
+  }
+  if (isHttps && !headers.has('Strict-Transport-Security')) {
+    headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
 
   return new Response(response.body, {
@@ -45,17 +48,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
   context.locals.profileRole = auth.profile?.role ?? null;
   context.locals.isAdmin = auth.profile?.role === 'admin';
 
+  const isHttps = context.url.protocol === 'https:';
   const pathname = context.url.pathname;
   const nextPath = `${pathname}${context.url.search}`;
   const needsAdmin = isAdminPath(pathname) || isAdminApiPath(pathname);
 
   if ((isDashboardPath(pathname) || needsAdmin) && !auth.user) {
-    return applySecurityHeaders(context.redirect(loginPath(nextPath), 302));
+    return applySecurityHeaders(context.redirect(loginPath(nextPath), 302), isHttps);
   }
 
   if (needsAdmin && !context.locals.isAdmin) {
     if (isAdminApiPath(pathname)) {
-      return applySecurityHeaders(new Response('Access restricted', { status: 403, statusText: 'Forbidden' }));
+      return applySecurityHeaders(new Response('Access restricted', { status: 403, statusText: 'Forbidden' }), isHttps);
     }
     const restricted = await context.rewrite('/access-restricted');
     return applySecurityHeaders(
@@ -64,9 +68,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
         statusText: 'Forbidden',
         headers: restricted.headers,
       }),
+      isHttps,
     );
   }
 
   const response = await next();
-  return applySecurityHeaders(response);
+  return applySecurityHeaders(response, isHttps);
 });

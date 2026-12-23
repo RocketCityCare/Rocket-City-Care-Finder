@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
 /**
  * Billing architecture checks for Free Launch Mode, plan math, and Stripe signatures.
  *
@@ -160,7 +161,10 @@ async function overflowCheck(base) {
 
   const browser = await playwright.chromium.launch({
     headless: true,
-    executablePath: process.env.CHROME_PATH || '/usr/local/bin/google-chrome',
+    executablePath:
+      process.env.CHROME_PATH ||
+      ['/usr/bin/google-chrome', '/usr/local/bin/google-chrome', '/usr/bin/chromium'].find((p) => existsSync(p)) ||
+      '/usr/local/bin/google-chrome',
   });
   try {
     for (const viewport of [

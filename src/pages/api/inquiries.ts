@@ -1,12 +1,20 @@
 import type { APIRoute } from 'astro';
+import { safeInternalPath } from '../../lib/auth/redirect';
+import { checkRateLimit } from '../../lib/rateLimit';
+import { safeSlug } from '../../lib/security';
 import { createAnonClient } from '../../lib/supabase/server';
 import { formDataToObject, honeypotTripped, inquirySchema } from '../../lib/validation';
 
 export const POST: APIRoute = async ({ request, redirect }) => {
   const formData = await request.formData();
   const payload = formDataToObject(formData);
-  const slug = typeof payload.provider_slug === 'string' ? payload.provider_slug : '';
-  const back = slug ? `/providers/${slug}` : '/directory';
+  const slug = safeSlug(payload.provider_slug);
+  const back = slug ? safeInternalPath(`/providers/${slug}`, '/directory') : '/directory';
+
+  const rate = checkRateLimit(request, 'inquiries', { limit: 10, windowMs: 10 * 60 * 1000 });
+  if (!rate.allowed) {
+    return redirect(`${back}?error=rate`);
+  }
 
   if (honeypotTripped(payload.company_website)) {
     return redirect(`${back}?sent=inquiry`);

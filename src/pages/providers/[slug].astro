@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Honeypot from '../../components/Honeypot.astro';
 import { getProviderBySlug } from '../../lib/data/providers';
 import { photoPublicUrl } from '../../lib/supabase/server';
+import { safeHttpUrl } from '../../lib/security';
 import { ageGroupLabel, availabilityLabel, formatConfirmedDate, hoursTypeLabel, yesNoUnknown } from '../../lib/format';
 import RelatedGuides from '../../components/RelatedGuides.astro';
 import { breadcrumbJsonLd, providerJsonLd, websiteJsonLd } from '../../lib/seo/jsonld';
@@ -19,6 +20,7 @@ const photos = provider.photos
   .map((photo) => ({ ...photo, url: photoPublicUrl(photo.storage_path) }))
   .filter((photo) => photo.url);
 const cityName = provider.city?.name ?? 'North Alabama';
+const safeWebsiteUrl = safeHttpUrl(provider.website_url);
 const cityPath = provider.city?.slug ? `/directory/${provider.city.slug}` : '/directory';
 const profileDescription = provider.summary
   ? `${provider.summary} Availability for this ${cityName} listing is shown only when confirmed.`
@@ -87,12 +89,12 @@ const breadcrumbs = [
           </p>
         )}
         {provider.email && <p><a href={`mailto:${provider.email}`}>{provider.email}</a></p>}
-        {provider.website_url && provider.publicWebsite && (
+        {safeWebsiteUrl && provider.publicWebsite && (
           <p>
-            <a href={provider.website_url} rel="noopener noreferrer" data-analytics-event="website_click" data-provider-id={provider.id}>{provider.website_url}</a>
+            <a href={safeWebsiteUrl} rel="noopener noreferrer" data-analytics-event="website_click" data-provider-id={provider.id}>{safeWebsiteUrl}</a>
           </p>
         )}
-        {provider.website_url && !provider.publicWebsite && (
+        {safeWebsiteUrl && !provider.publicWebsite && (
           <p class="muted">A clickable website link is included with Featured and Premium memberships.</p>
         )}
         {provider.hours_text && <p>{provider.hours_text}</p>}

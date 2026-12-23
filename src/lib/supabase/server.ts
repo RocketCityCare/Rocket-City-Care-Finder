@@ -36,8 +36,15 @@ export function createCookieClient(request: Request, cookies: AstroCookies): Typ
         }));
       },
       setAll(cookiesToSet) {
+        const isHttps = new URL(request.url).protocol === 'https:';
         cookiesToSet.forEach(({ name, value, options }) => {
-          cookies.set(name, value, options);
+          cookies.set(name, value, {
+            ...options,
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: isHttps,
+            path: options?.path ?? '/',
+          });
         });
       },
     },
