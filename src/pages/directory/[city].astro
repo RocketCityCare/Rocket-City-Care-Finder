@@ -1,9 +1,13 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DirectoryResults from '../../components/DirectoryResults.astro';
-import { getCityBySlug, isKnownCitySlug } from '../../lib/data/reference';
+import FilterForm from '../../components/FilterForm.astro';
+import FaqSection from '../../components/FaqSection.astro';
+import RelatedGuides from '../../components/RelatedGuides.astro';
+import { getCategories, getCityBySlug, isKnownCitySlug } from '../../lib/data/reference';
 import { listApprovedProviders } from '../../lib/data/providers';
 import { publicPageJsonLd } from '../../lib/seo/jsonld';
+import { getCityGuide } from '../../lib/seo/cityGuides';
 
 const slug = Astro.params.city ?? '';
 if (!isKnownCitySlug(slug)) {
@@ -15,34 +19,76 @@ if (!city) {
   return Astro.rewrite('/404');
 }
 
-const results = await listApprovedProviders({ city: slug });
+const guide = getCityGuide(slug);
+const [categories, results] = await Promise.all([
+  getCategories(),
+  listApprovedProviders({ city: slug }),
+]);
+const cities = [city];
+const title = guide?.title ?? `Childcare in ${city.name}, Alabama`;
+const description =
+  guide?.description ??
+  `Browse approved childcare listings in ${city.name}, ${city.county}. Availability and licensing details appear only when they have been confirmed.`;
+const heading = guide?.heading ?? `Childcare in ${city.name}`;
+const faqs = guide?.faqs ?? [];
 ---
 
 <BaseLayout
   meta={{
-    title: `Childcare in ${city.name}, Alabama`,
-    description: `Browse approved childcare listings in ${city.name}, ${city.county}. Availability and licensing details appear only when they have been confirmed.`,
+    title,
+    description,
     path: `/directory/${city.slug}`,
   }}
   jsonLd={publicPageJsonLd([
     { name: 'Home', path: '/' },
     { name: 'Directory', path: '/directory' },
     { name: city.name, path: `/directory/${city.slug}` },
-  ], Astro.url.origin)}
+  ], Astro.url.origin, faqs)}
 >
   <section class="page-hero">
     <div class="container">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="/">Home</a> / <a href="/directory">Directory</a> / <span>{city.name}</span>
       </nav>
-      <h1>Childcare in {city.name}</h1>
-      <p>{city.name} is in {city.county}, Alabama. This page lists approved programs connected to {city.name}. We do not add placeholder businesses while the directory is filling in.</p>
-      <p><a class="button" href={`/directory?city=${city.slug}`}>Open filters for {city.name}</a></p>
+      <h1>{heading}</h1>
+      <p>{guide?.intro ?? `${city.name} is in ${city.county}, Alabama. This page lists approved programs connected to ${city.name}. We do not add placeholder businesses while the directory is filling in.`}</p>
     </div>
   </section>
+
+  {guide?.sections.map((section) => (
+    <section class="section">
+      <div class="container">
+        <article class="card stack">
+          <h2>{section.title}</h2>
+          {section.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+          {section.bullets && section.bullets.length > 0 && (
+            <ul class="checklist">
+              {section.bullets.map((item) => <li>{item}</li>)}
+            </ul>
+          )}
+        </article>
+      </div>
+    </section>
+  ))}
+
+  <FaqSection faqs={faqs} />
+
   <section class="section">
-    <div class="container">
-      <DirectoryResults providers={results.providers} configured={results.configured} error={results.error} />
+    <div class="container stack">
+      <h2>Approved {city.name} listings</h2>
+      <p class="muted">The filter starts with {city.name}. Extra filters open the directory so this city page stays a clean, indexable URL.</p>
+      <div class="filter-layout">
+        <FilterForm
+          cities={cities}
+          categories={categories.data}
+          filters={{ city: slug }}
+          action="/directory"
+          clearHref={`/directory/${city.slug}`}
+        />
+        <DirectoryResults providers={results.providers} configured={results.configured} error={results.error} />
+      </div>
     </div>
   </section>
+
+  <RelatedGuides currentPath={`/directory/${city.slug}`} extra={guide?.related} />
 </BaseLayout>

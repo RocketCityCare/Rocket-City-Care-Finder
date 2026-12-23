@@ -1,27 +1,77 @@
 ---
 import GuidePage from '../components/GuidePage.astro';
+import { DHR_CHILD_CARE_URL } from '../lib/constants';
+import { getCategories, getCities } from '../lib/data/reference';
 import { listApprovedProviders } from '../lib/data/providers';
 
-const results = await listApprovedProviders({ subsidy: true });
+const [cities, categories, results] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders({ subsidy: true }),
+]);
 ---
 <GuidePage
-  title="Alabama childcare subsidy information"
-  description="A factual overview of the Alabama DHR Child Care Subsidy Program, plus approved North Alabama listings that confirmed they accept subsidy."
+  title="Childcare Subsidies Huntsville"
+  description="Huntsville and Madison County guide to childcare that accepts subsidies. Alabama DHR overview, how to verify acceptance, and confirmed listings only."
   path="/childcare-subsidy-information"
-  heading="Childcare subsidy information"
-  intro="Some families pay for care with help from the Alabama Child Care Subsidy Program, administered by the Alabama Department of Human Resources (DHR). This page is a general overview, not an eligibility decision."
-  guideTitle="How the Alabama program generally works"
-  guide={[
-    'DHR’s Child Care Subsidy Program can help eligible families pay for care while parents work, attend school, or participate in approved activities. Eligibility, copays, and approved provider rules are set by DHR and can change.',
-    'Families usually apply through DHR and must use a provider who participates in the subsidy program. A listing on this site is marked as accepting subsidy only after that has been confirmed.',
-    'For current rules, applications, and office contacts, use official Alabama DHR resources. Rocket City Care Finder cannot approve subsidy or guarantee that a provider is enrolled.',
+  heading="Childcare accepting subsidies in Huntsville"
+  intro="Some Huntsville and Madison County families pay for care with help from the Alabama Child Care Subsidy Program, administered by the Alabama Department of Human Resources (DHR). This page is a local overview, not an eligibility decision, and it lists approved providers only after subsidy acceptance has been confirmed."
+  sections={[
+    {
+      title: 'How the Alabama subsidy program generally works',
+      paragraphs: [
+        'DHR’s Child Care Subsidy Program can help eligible families pay for care while parents work, attend school, or participate in approved activities. Eligibility, copays, and approved provider rules are set by DHR and can change.',
+        'Families usually apply through DHR and must use a provider who participates in the subsidy program. Rocket City Care Finder cannot approve subsidy or guarantee that a provider is enrolled.',
+      ],
+    },
+    {
+      title: 'How to verify that a Huntsville provider currently accepts subsidy',
+      paragraphs: [
+        'A directory badge is a starting point, not a final answer. Ask the provider whether subsidy acceptance is current, which ages it covers, and what copay you would still owe. Then confirm program rules with official DHR resources.',
+      ],
+      bullets: [
+        'Ask the provider: “Do you currently accept Alabama DHR child care subsidy?”',
+        'Ask whether acceptance applies to infant, toddler, preschool, and school-age care.',
+        'Ask what paperwork the provider needs from you after DHR approval.',
+        'If the listing says subsidy is unknown, treat it as unknown. Do not assume acceptance.',
+      ],
+    },
+    {
+      title: 'Madison County families searching from Huntsville or Madison',
+      paragraphs: [
+        'Huntsville and Madison share Madison County, but a provider in one city is not automatically convenient for the other. Use the city filter if your commute stays on one side of County Line Road or Highway 72.',
+        'For current rules, applications, and office contacts, use official Alabama DHR child care resources.',
+      ],
+    },
+  ]}
+  faqs={[
+    {
+      question: 'How do I find childcare accepting subsidies in Huntsville?',
+      answer:
+        'Use this page and the subsidy directory filter. Then confirm with the provider that Alabama DHR subsidy acceptance is current.',
+    },
+    {
+      question: 'Does a subsidy listing mean I am eligible?',
+      answer:
+        'No. Eligibility is decided by Alabama DHR. This page cannot approve benefits or estimate your copay.',
+    },
+    {
+      question: 'What if no approved listing has confirmed subsidy yet?',
+      answer:
+        'The results stay empty. You can still read the DHR overview, contact providers directly, and check back after more listings are reviewed.',
+    },
   ]}
   links={[
     { href: '/directory?subsidy=true', label: 'Subsidy-accepting listings' },
-    { href: 'https://dhr.alabama.gov/child-care/', label: 'Alabama DHR child care' },
-    { href: '/infant-childcare', label: 'Infant childcare' },
-    { href: '/contact', label: 'Ask a directory question' },
+    { href: '/affordable-daycare-huntsville', label: 'Affordable daycare in Huntsville' },
+    { href: DHR_CHILD_CARE_URL, label: 'Alabama DHR child care' },
+    { href: '/directory/huntsville', label: 'Huntsville daycare' },
+    { href: '/directory/madison', label: 'Madison daycare' },
   ]}
+  cities={cities.data}
+  categories={categories.data}
+  filters={{ subsidy: true }}
+  resultsHeading="Approved listings that confirmed subsidy acceptance"
   providers={results.providers}
   configured={results.configured}
   error={results.error}

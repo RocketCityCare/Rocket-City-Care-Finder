@@ -1,0 +1,86 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { DHR_CHILD_CARE_URL, FIRST_CLASS_PRE_K_URL } from '../lib/constants';
+import { getCategories, getCities } from '../lib/data/reference';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const [cities, categories, results] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders({ subsidy: true }),
+]);
+---
+<GuidePage
+  title="Affordable Daycare Huntsville"
+  description="A Huntsville guide to more affordable childcare: Alabama DHR subsidy, Head Start, First Class Pre-K, and questions to ask. No invented prices."
+  path="/affordable-daycare-huntsville"
+  heading="Affordable daycare in Huntsville"
+  intro="Affordable daycare in Huntsville is usually a mix of payment help, schedule choices, and honest questions about fees. This page does not publish guessed tuition. It explains Alabama programs families commonly ask about and shows approved listings that confirmed they accept subsidy."
+  sections={[
+    {
+      title: 'Alabama DHR Child Care Subsidy Program',
+      paragraphs: [
+        'The Alabama Department of Human Resources administers the Child Care Subsidy Program. Eligible families may receive help paying for care while parents work, attend school, or take part in approved activities. Income rules, copays, and approved-provider requirements are set by DHR and can change.',
+        'A listing on this site is marked as accepting subsidy only after that has been confirmed. Always ask the provider whether acceptance is current, and use official DHR resources for applications and eligibility.',
+      ],
+    },
+    {
+      title: 'Madison County help: where families usually start',
+      paragraphs: [
+        'Huntsville and Madison families typically start with Alabama DHR child care resources and the local office or partner that handles subsidy paperwork for their county. Ask which documents you need, whether the provider must already participate, and how copays work.',
+        'This directory is not a subsidy office. It cannot approve benefits or guarantee that a provider is enrolled.',
+      ],
+    },
+    {
+      title: 'Head Start, Early Head Start, and First Class Pre-K',
+      paragraphs: [
+        'Head Start and Early Head Start are federally funded programs with their own eligibility rules. Alabama First Class Pre-K is a separate voluntary pre-K program. Neither program is the same as a private daycare tuition discount.',
+        'Ask the local Head Start or Early Head Start grantee about current enrollment. For First Class Pre-K, use official Alabama Department of Early Childhood Education resources. This site does not invent openings in those programs.',
+      ],
+    },
+    {
+      title: 'Questions that can lower cost without fake prices',
+      paragraphs: [
+        'Tuition belongs in a conversation with the provider. Ask for the full fee schedule in writing.',
+      ],
+      bullets: [
+        'Is there a sliding scale, sibling discount, or part-time rate?',
+        'Which fees are extra: registration, supplies, meals, late pickup, or activity fees?',
+        'Does the program currently accept Alabama DHR subsidy, and what copay would you still owe?',
+        'Are there days or hours that cost less because they match a part-time classroom?',
+        'What happens to tuition during illness, holidays, or a provider closure?',
+      ],
+    },
+  ]}
+  faqs={[
+    {
+      question: 'What is the cheapest daycare in Huntsville?',
+      answer:
+        'This site does not rank programs by price or publish guessed tuition. Compare written fee schedules, ask about subsidy or sibling discounts, and confirm every number with the provider.',
+    },
+    {
+      question: 'How do I find Huntsville childcare that accepts subsidies?',
+      answer:
+        'Use the subsidy filter on this page and the subsidy information guide. Then confirm with the provider that Alabama DHR subsidy acceptance is current.',
+    },
+    {
+      question: 'Can Rocket City Care Finder tell me if I qualify for subsidy?',
+      answer:
+        'No. Eligibility is decided by Alabama DHR. This page is a general overview, not an eligibility decision.',
+    },
+  ]}
+  links={[
+    { href: '/directory?subsidy=true', label: 'Subsidy-accepting listings' },
+    { href: '/childcare-subsidy-information', label: 'Huntsville subsidy guide' },
+    { href: DHR_CHILD_CARE_URL, label: 'Alabama DHR child care' },
+    { href: FIRST_CLASS_PRE_K_URL, label: 'Alabama First Class Pre-K' },
+    { href: '/directory/huntsville', label: 'Huntsville daycare' },
+  ]}
+  cities={cities.data}
+  categories={categories.data}
+  filters={{ subsidy: true }}
+  resultsHeading="Approved listings that confirmed subsidy acceptance"
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>

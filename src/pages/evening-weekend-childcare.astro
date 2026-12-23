@@ -1,32 +1,88 @@
 ---
 import GuidePage from '../components/GuidePage.astro';
+import { getCategories, getCities } from '../lib/data/reference';
 import { listApprovedProviders } from '../lib/data/providers';
 
-const evening = await listApprovedProviders({ hours: 'evening_weekend' });
-const weekend = await listApprovedProviders({ weekend: true });
+const [cities, categories, evening, weekend] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders({ hours: 'evening_weekend' }),
+  listApprovedProviders({ weekend: true }),
+]);
 const merged = [...evening.providers];
 for (const provider of weekend.providers) {
   if (!merged.some((item) => item.id === provider.id)) merged.push(provider);
 }
 ---
 <GuidePage
-  title="Evening and weekend childcare in North Alabama"
-  description="Find evening and weekend childcare in Huntsville, Madison, and nearby cities. Results include only confirmed evening, weekend, or evening-weekend hours."
+  title="Evening & Weekend Care Huntsville"
+  description="Find evening and weekend childcare in Huntsville for shift, hospital, and Redstone schedules. Confirmed hours only, plus questions to ask providers."
   path="/evening-weekend-childcare"
-  heading="Evening and weekend childcare"
-  intro="Shift work, school events, and weekend jobs can make standard daytime care a poor fit. This page shows approved providers with confirmed evening or weekend care, or evening-weekend hours."
-  guideTitle="Planning care outside weekday hours"
-  guide={[
-    'Confirm the exact evenings or weekend days a program covers. Hours text is shown only when the provider has supplied it.',
-    'Ask about drop-off windows, meals, and whether the same caregivers work those shifts.',
-    'If a program has not confirmed weekend care, it will not appear in the weekend filter.',
+  heading="Evening and weekend childcare in Huntsville"
+  intro="Huntsville shift work, hospital schedules, and weekend jobs often need care outside a standard weekday classroom. This page covers evening and weekend searches together because the local questions overlap, then splits the two schedules so each search has its own section."
+  sections={[
+    {
+      id: 'weekend-huntsville',
+      title: 'Weekend childcare in Huntsville',
+      paragraphs: [
+        'Weekend care is a separate confirmation from weekday hours. A Huntsville program can be open Monday through Friday and still have no weekend coverage. This directory includes a listing in the weekend filter only after weekend care has been confirmed.',
+        'Hospital, retail, public-safety, and some Redstone or contractor schedules often need Saturday or Sunday coverage. Ask which weekend days are actually staffed, whether the same caregivers work those shifts, and how meals and naps work on a shorter weekend day.',
+      ],
+      bullets: [
+        'Which weekend days are open, and what are the drop-off and pickup windows?',
+        'Is weekend care available for infants, or only for older children?',
+        'What is the weekend tuition or daily rate? Confirm prices with the provider.',
+        'Who is the weekend director or lead if you need to reach someone quickly?',
+      ],
+    },
+    {
+      id: 'evening-huntsville',
+      title: 'Evening childcare in Huntsville',
+      paragraphs: [
+        'Evening care is about the clock, not just the weekend. Families leaving Research Park, a hospital, or a late Redstone shift may need pickup after 6 p.m. Ask for the latest pickup time in writing and whether late fees start immediately.',
+        'A program with extended hours is not automatically an evening program. Hours text appears only when the provider has supplied it. If evening care is unconfirmed, treat it as unknown.',
+      ],
+      bullets: [
+        'What is the latest pickup time on weeknights?',
+        'Is dinner served, and can you send labeled food?',
+        'Are evening staff the same people your child sees during the day?',
+        'How does the program handle a delayed pickup caused by shift overrun or gate traffic?',
+      ],
+    },
+    {
+      title: 'Why evening and weekend stay on one Huntsville page',
+      paragraphs: [
+        'These two searches share the same Huntsville shift-work problem: care outside standard weekday hours. Splitting them into two thin pages would repeat the same advice. The sections above keep each intent distinct, and the live results include approved listings with confirmed evening-weekend hours or confirmed weekend care.',
+      ],
+    },
+  ]}
+  faqs={[
+    {
+      question: 'Where can I find weekend childcare in Huntsville?',
+      answer:
+        'Start with the weekend section on this page and the weekend directory filter. Confirm the exact days and hours with the provider. Unconfirmed weekend care is treated as unknown.',
+    },
+    {
+      question: 'Where can I find evening childcare in Huntsville?',
+      answer:
+        'Use the evening section on this page, then ask programs for the latest pickup time. Extended hours and evening care are shown only when confirmed.',
+    },
+    {
+      question: 'Why isn’t there a separate weekend-only URL?',
+      answer:
+        'A second page would repeat the same Huntsville shift-work guidance. One strong page with distinct weekend and evening sections is more useful than two near-duplicate URLs.',
+    },
   ]}
   links={[
     { href: '/directory?weekend=true', label: 'Weekend filter' },
     { href: '/directory?hours=evening_weekend', label: 'Evening and weekend hours' },
+    { href: '/directory/huntsville', label: 'Huntsville daycare' },
     { href: '/part-time-childcare', label: 'Part-time childcare' },
-    { href: '/directory/madison', label: 'Madison listings' },
   ]}
+  cities={cities.data}
+  categories={categories.data}
+  filters={{ weekend: true }}
+  resultsHeading="Approved listings with confirmed evening or weekend care"
   providers={merged}
   configured={evening.configured && weekend.configured}
   error={evening.error ?? weekend.error}

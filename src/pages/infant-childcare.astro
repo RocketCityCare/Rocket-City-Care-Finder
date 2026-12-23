@@ -1,27 +1,81 @@
 ---
 import GuidePage from '../components/GuidePage.astro';
+import { getCategories, getCities } from '../lib/data/reference';
 import { listApprovedProviders } from '../lib/data/providers';
 
-const results = await listApprovedProviders({ infant_care: true });
+const [cities, categories, results] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders({ infant_care: true }),
+]);
 ---
 <GuidePage
-  title="Infant childcare in North Alabama"
-  description="Find infant childcare in Huntsville, Madison, and nearby North Alabama cities. Listings appear only when infant care has been confirmed."
+  title="Infant Daycare Huntsville AL"
+  description="Find infant daycare in Huntsville and Madison County. Ask about ratios and safe sleep, then review approved listings that confirmed infant care."
   path="/infant-childcare"
-  heading="Infant childcare"
-  intro="Infant care is often the hardest search for working families. This page only shows approved providers who have confirmed that they offer infant care."
-  guideTitle="A short parent guide"
-  guide={[
-    'Ask each program about infant ratios, sleep practices, feeding, and how they handle a first week of care. Those details belong in a conversation with the provider.',
-    'If a listing does not show confirmed infant availability, treat openings as unknown. You can request updated availability from the provider profile.',
-    'Alabama licensing questions should be confirmed with the provider and with Alabama DHR. This directory does not guess a license status.',
+  heading="Infant daycare in Huntsville and Madison County"
+  intro="Infant care is often the hardest search for working families in Huntsville, Madison, and nearby Madison County communities. This page covers the questions that matter for babies, then shows approved providers who have confirmed infant care."
+  sections={[
+    {
+      title: 'Why infant searches in Huntsville take longer',
+      paragraphs: [
+        'Infant rooms usually have fewer openings and tighter staffing than preschool rooms. A Huntsville or Madison program can accept older children and still have no confirmed infant space. This directory lists a provider here only after infant care has been confirmed.',
+        'If you work on Redstone Arsenal, in Research Park, at a hospital, or on a rotating shift, ask about earliest drop-off and whether the infant room is staffed at that hour. Hours appear only when a provider has supplied them.',
+      ],
+    },
+    {
+      title: 'Safe-sleep, ratio, and feeding questions to ask',
+      paragraphs: [
+        'These questions belong in a conversation with the provider. This site does not invent classroom practices.',
+      ],
+      bullets: [
+        'What is the infant staff-to-child ratio, and who covers breaks?',
+        'How does the program handle safe sleep, including sleep position and crib checks?',
+        'How are bottles, breastfeeding, and labeled food handled?',
+        'What happens if an infant is sick, and when can the child return?',
+        'Can you tour the infant room, and who is allowed to visit during the day?',
+        'Is infant care licensed under the program’s current Alabama DHR license?',
+      ],
+    },
+    {
+      title: 'Alabama licensing context for infant rooms',
+      paragraphs: [
+        'Confirm the program’s license type and number with the provider and with Alabama DHR. A directory listing is not a license lookup. If infant care is not confirmed on the listing, treat it as unknown.',
+      ],
+    },
+  ]}
+  faqs={[
+    {
+      question: 'Where can I find infant daycare in Huntsville?',
+      answer:
+        'Use this infant page for confirmed infant listings, then compare Huntsville and Madison city guides for commute and licensing questions. Always confirm openings with the provider.',
+    },
+    {
+      question: 'Does an empty infant list mean no Huntsville programs take babies?',
+      answer:
+        'No. An empty list means no approved listing has confirmed infant care yet. Rocket City Care Finder does not invent infant openings.',
+    },
+    {
+      question: 'Should I ask about subsidy for infant care?',
+      answer:
+        'Yes, if you may qualify. Read the Alabama subsidy guide, then ask the provider whether subsidy acceptance is current. Infant rates and copays must be confirmed directly.',
+    },
   ]}
   links={[
-    { href: '/directory?infant_care=true', label: 'Filter the directory' },
+    { href: '/directory?infant_care=true', label: 'Infant directory filter' },
+    { href: '/directory/huntsville', label: 'Huntsville daycare' },
+    { href: '/directory/madison', label: 'Madison daycare' },
     { href: '/toddler-childcare', label: 'Toddler childcare' },
-    { href: '/directory/huntsville', label: 'Huntsville listings' },
     { href: '/childcare-subsidy-information', label: 'Subsidy information' },
   ]}
+  related={[
+    { href: '/affordable-daycare-huntsville', label: 'Affordable daycare in Huntsville' },
+    { href: '/part-time-childcare', label: 'Part-time childcare' },
+  ]}
+  cities={cities.data}
+  categories={categories.data}
+  filters={{ infant_care: true }}
+  resultsHeading="Approved listings with confirmed infant care"
   providers={results.providers}
   configured={results.configured}
   error={results.error}

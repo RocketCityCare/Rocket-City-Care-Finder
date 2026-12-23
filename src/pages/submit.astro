@@ -12,8 +12,8 @@ const invalid = Boolean(error);
 ---
 <BaseLayout
   meta={{
-    title: 'Submit a childcare listing',
-    description: 'Submit a North Alabama childcare program for review. New listings stay hidden until an admin approves them.',
+    title: 'Submit a Childcare Listing',
+    description: 'Submit a North Alabama childcare program for review. New listings stay hidden until an admin approves them, and unconfirmed details stay labeled.',
     path: '/submit',
   }}
   jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'Submit a listing', path: '/submit' }], Astro.url.origin)}
@@ -21,6 +21,7 @@ const invalid = Boolean(error);
   <section class="page-hero">
     <div class="container grid-2">
       <div class="stack">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span>Submit a listing</span></nav>
         <h1>Submit a childcare business</h1>
         <p>Use this form to ask for a new listing. The submission is saved as pending and stays hidden from the public directory until an admin reviews it.</p>
         {Astro.locals.user ? (

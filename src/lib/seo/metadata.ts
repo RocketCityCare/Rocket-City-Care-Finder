@@ -8,12 +8,27 @@ export type PageMeta = {
   origin?: string;
   image?: string;
   noindex?: boolean;
+  /** When true with noindex, emit `noindex, follow` instead of `noindex, nofollow`. */
+  followWhenNoindex?: boolean;
 };
+
+export function normalizePath(path: string): string {
+  if (!path || path === '/') return '/';
+  const withoutQuery = path.split('?')[0]?.split('#')[0] ?? path;
+  const withSlash = withoutQuery.startsWith('/') ? withoutQuery : `/${withoutQuery}`;
+  return withSlash.length > 1 && withSlash.endsWith('/') ? withSlash.slice(0, -1) : withSlash;
+}
 
 export function absoluteUrl(path: string, origin?: string): string {
   const base = getSiteUrl(origin);
-  if (path.startsWith('http')) return path;
-  return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+  if (path.startsWith('http')) return path.replace(/\/$/, '') || path;
+  const normalized = normalizePath(path);
+  return normalized === '/' ? `${base}/` : `${base}${normalized}`;
+}
+
+export function robotsContent(meta: Pick<PageMeta, 'noindex' | 'followWhenNoindex'>): string {
+  if (!meta.noindex) return 'index, follow';
+  return meta.followWhenNoindex ? 'noindex, follow' : 'noindex, nofollow';
 }
 
 export function buildPageMeta(meta: PageMeta) {
@@ -24,7 +39,7 @@ export function buildPageMeta(meta: PageMeta) {
     description: meta.description,
     canonical,
     noindex: Boolean(meta.noindex),
-    robots: meta.noindex ? 'noindex, nofollow' : 'index, follow',
+    robots: robotsContent(meta),
     og: {
       title,
       description: meta.description,

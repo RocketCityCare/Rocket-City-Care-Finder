@@ -79,4 +79,4 @@ The seed files add cities and categories only. They do not add businesses.
 
 ## Deployment
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for the Owner Launch Handbook, including admin setup, first listing approval, free Cloudflare Web Analytics, and a later custom domain.
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for the Owner Launch Handbook, including admin setup, first listing approval, Google Search Console, free Cloudflare Web Analytics, and a later custom domain. See [SEO_AUDIT.md](./SEO_AUDIT.md) for the technical SEO audit, target-search page map, and crawl-check notes.

@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "preview:wrangler": "wrangler dev",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "seo:crawl": "node scripts/seo-crawl-check.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.11",

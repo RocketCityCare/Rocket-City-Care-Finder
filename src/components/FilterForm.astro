@@ -7,9 +7,10 @@ interface Props {
   categories: CategoryRow[];
   filters: DirectoryFilters;
   action?: string;
+  clearHref?: string;
 }
 
-const { cities, categories, filters, action = '/directory' } = Astro.props;
+const { cities, categories, filters, action = '/directory', clearHref = '/directory' } = Astro.props;
 ---
 
 <form class="card stack" method="get" action={action} aria-labelledby="directory-filters-heading">
@@ -61,5 +62,5 @@ const { cities, categories, filters, action = '/directory' } = Astro.props;
   <label class="checkbox-row"><input type="checkbox" name="special_needs" value="true" checked={Boolean(filters.special_needs)} /> Special-needs experience</label>
   <label class="checkbox-row"><input type="checkbox" name="accepting_inquiries" value="true" checked={Boolean(filters.accepting_inquiries)} /> Currently accepting inquiries</label>
   <button type="submit">Apply filters</button>
-  <a class="button secondary" href="/directory">Clear filters</a>
+  <a class="button secondary" href={clearHref}>Clear filters</a>
 </form>

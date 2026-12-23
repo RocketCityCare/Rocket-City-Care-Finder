@@ -1,27 +1,57 @@
 ---
 import GuidePage from '../components/GuidePage.astro';
+import { FIRST_CLASS_PRE_K_URL } from '../lib/constants';
+import { getCategories, getCities } from '../lib/data/reference';
 import { listApprovedProviders } from '../lib/data/providers';
 
-const results = await listApprovedProviders({ age_group: 'preschool' });
+const [cities, categories, results] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders({ age_group: 'preschool' }),
+]);
 ---
 <GuidePage
-  title="Preschool programs in North Alabama"
-  description="Find preschool programs in Huntsville, Madison, and nearby North Alabama communities from approved directory listings."
+  title="Preschool Programs North Alabama"
+  description="Find preschool programs in Huntsville, Madison, and nearby North Alabama cities. Approved listings only, plus kindergarten-readiness questions to ask."
   path="/preschool-programs"
-  heading="Preschool programs"
-  intro="Preschool can mean a dedicated preschool, a daycare classroom, or a home program that serves preschool ages. This page uses approved listings that include preschool in their age groups."
-  guideTitle="Comparing preschool options"
-  guide={[
-    'Look at hours, location, and whether the program has confirmed part-time or full-day schedules.',
-    'Curriculum names and ratings are not invented here. Ask the provider for current classroom details.',
-    'If you need help paying for care, read the Alabama subsidy overview and confirm details with DHR.',
+  heading="Preschool programs in North Alabama"
+  intro="Preschool can mean a dedicated preschool, a daycare classroom, or a home program that serves preschool ages. This page uses approved listings that include preschool in their age groups and points Madison families to a city-specific preschool guide."
+  sections={[
+    {
+      title: 'Comparing preschool options',
+      paragraphs: [
+        'Look at hours, location, and whether the program has confirmed part-time or full-day schedules. Curriculum names and ratings are not invented here. Ask the provider for current classroom details.',
+        'Alabama First Class Pre-K is a separate voluntary program. If you are considering it, use official Alabama sources for current classroom information.',
+      ],
+    },
+    {
+      title: 'Madison families',
+      paragraphs: [
+        'If your search is preschool in Madison, AL, use the Madison preschool page. It covers Madison City Schools timing, First Class Pre-K context, and approved Madison listings that include preschool ages.',
+      ],
+    },
+  ]}
+  faqs={[
+    {
+      question: 'Where can I find preschool in Madison, AL?',
+      answer:
+        'Use the Madison preschool guide for local questions and approved Madison listings. This page remains the broader North Alabama preschool guide.',
+    },
+    {
+      question: 'Does this directory rank preschools?',
+      answer:
+        'No. Rocket City Care Finder does not publish rankings, star ratings, or invented reviews.',
+    },
   ]}
   links={[
-    { href: '/directory?age_group=preschool', label: 'Filter the directory' },
-    { href: '/directory?category=preschools', label: 'Preschool category' },
-    { href: '/licensed-home-daycare', label: 'Licensed home daycare' },
-    { href: '/childcare-subsidy-information', label: 'Subsidy information' },
+    { href: '/directory?age_group=preschool', label: 'Preschool filter' },
+    { href: '/preschool-madison-al', label: 'Preschool in Madison, AL' },
+    { href: FIRST_CLASS_PRE_K_URL, label: 'Alabama First Class Pre-K' },
+    { href: '/part-time-childcare', label: 'Part-time childcare' },
   ]}
+  cities={cities.data}
+  categories={categories.data}
+  filters={{ age_group: 'preschool' }}
   providers={results.providers}
   configured={results.configured}
   error={results.error}

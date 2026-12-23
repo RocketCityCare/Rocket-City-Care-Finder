@@ -2,11 +2,13 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import FilterForm from '../../components/FilterForm.astro';
 import DirectoryResults from '../../components/DirectoryResults.astro';
+import RelatedGuides from '../../components/RelatedGuides.astro';
 import { getCategories, getCities } from '../../lib/data/reference';
 import { listApprovedProviders, parseDirectoryFilters } from '../../lib/data/providers';
 import { publicPageJsonLd } from '../../lib/seo/jsonld';
 
 const filters = parseDirectoryFilters(Astro.url.searchParams);
+const hasFilters = [...Astro.url.searchParams.keys()].length > 0;
 const [cities, categories, results] = await Promise.all([
   getCities(),
   getCategories(),
@@ -16,9 +18,11 @@ const [cities, categories, results] = await Promise.all([
 
 <BaseLayout
   meta={{
-    title: 'Childcare directory',
+    title: 'North Alabama Childcare Directory',
     description: 'Browse approved childcare providers in Huntsville, Madison, and North Alabama. Filter by city, type, age group, hours, subsidy, and confirmed inquiry status.',
     path: '/directory',
+    noindex: hasFilters,
+    followWhenNoindex: hasFilters,
   }}
   jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'Directory', path: '/directory' }], Astro.url.origin)}
 >
@@ -26,7 +30,13 @@ const [cities, categories, results] = await Promise.all([
     <div class="container">
       <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span>Directory</span></nav>
       <h1>Childcare directory</h1>
-      <p>Only approved listings appear here. Filters use confirmed fields. If a provider has not confirmed a detail, it will not match a “yes” filter.</p>
+      <p>Only approved listings appear here. Filters use confirmed fields. If a provider has not confirmed a detail, it will not match a “yes” filter. Filtered URLs stay usable for families and canonicalize to this directory page.</p>
+      <div class="pill-row">
+        <a class="pill" href="/directory/huntsville">Daycare in Huntsville, AL</a>
+        <a class="pill" href="/directory/madison">Daycare in Madison, AL</a>
+        <a class="pill" href="/infant-childcare">Infant daycare</a>
+        <a class="pill" href="/childcare-subsidy-information">Subsidy-accepting care</a>
+      </div>
     </div>
   </section>
   <section class="section">
@@ -38,4 +48,5 @@ const [cities, categories, results] = await Promise.all([
       </div>
     </div>
   </section>
+  <RelatedGuides currentPath="/directory" />
 </BaseLayout>

@@ -1,0 +1,79 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { DHR_CHILD_CARE_URL } from '../lib/constants';
+import { getCategories, getCities } from '../lib/data/reference';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const [cities, categories, results] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders({ city: 'madison', category: 'licensed-home-daycare' }),
+]);
+---
+<GuidePage
+  title="Home Daycare in Madison, AL"
+  description="Find home daycare in Madison, AL. Compare Alabama DHR family and group home rules, use a home-visit checklist, and review approved Madison listings."
+  path="/home-daycare-madison-al"
+  heading="Home daycare in Madison, AL"
+  intro="Home daycare in Madison can mean a smaller group, a neighborhood setting, and a different daily rhythm than a center. This page is Madison-specific: Alabama DHR home-license context, a visit checklist, and approved Madison listings in the licensed home daycare category."
+  sections={[
+    {
+      title: 'Licensed family day care home vs. group day care home',
+      paragraphs: [
+        'Alabama DHR generally distinguishes licensed family day care homes from licensed group day care homes and from larger child care centers. Capacity, staffing, and inspection rules differ by license type. Ask the provider which license they hold, then confirm the current details with DHR.',
+        'This directory shows a license number only when it has been provided. Verification is labeled separately. A home listing is not treated as licensed just because it appears in search.',
+      ],
+    },
+    {
+      title: 'Madison neighborhood considerations',
+      paragraphs: [
+        'Madison home programs may sit near Highway 72, County Line Road, Hughes Road, or quieter residential streets off those corridors. Visit at the hour you would actually drop off. Ask about parking, pets, other adults in the home, and outdoor play space.',
+        'If you also have a Madison City Schools pickup, ask whether the home program can cover that timing or whether you need a second arrangement.',
+      ],
+    },
+    {
+      title: 'Home-visit checklist for Madison families',
+      paragraphs: [
+        'Use the same questions at every visit so you can compare homes fairly.',
+      ],
+      bullets: [
+        'What is the license type and current license number?',
+        'How many children are typically present, including the provider’s own children if that applies?',
+        'Who else is in the home during care hours?',
+        'What is the backup plan if the provider is sick or the home must close?',
+        'How are meals, naps, outdoor time, and screen time handled?',
+        'What are the holiday, tuition, and late-pickup rules? Confirm prices directly.',
+      ],
+    },
+  ]}
+  faqs={[
+    {
+      question: 'Is every Madison home daycare licensed?',
+      answer:
+        'Do not assume that. Ask for the license type and number, then confirm with Alabama DHR. This site does not guess license status.',
+    },
+    {
+      question: 'How is this page different from the North Alabama home daycare guide?',
+      answer:
+        'The North Alabama guide covers home programs across the directory. This page focuses on Madison neighborhoods, Madison commute patterns, and approved Madison home-daycare listings.',
+    },
+    {
+      question: 'What if no Madison home daycare listings are approved yet?',
+      answer:
+        'The results stay empty. You can still use the checklist, read the broader licensed home daycare guide, and check back after more programs are reviewed.',
+    },
+  ]}
+  links={[
+    { href: '/directory?city=madison&category=licensed-home-daycare', label: 'Madison home daycare filter' },
+    { href: '/licensed-home-daycare', label: 'Licensed home daycare guide' },
+    { href: '/directory/madison', label: 'Daycare in Madison, AL' },
+    { href: DHR_CHILD_CARE_URL, label: 'Alabama DHR child care' },
+  ]}
+  cities={cities.data}
+  categories={categories.data}
+  filters={{ city: 'madison', category: 'licensed-home-daycare' }}
+  resultsHeading="Approved Madison licensed home daycare listings"
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>

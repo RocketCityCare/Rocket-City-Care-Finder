@@ -72,6 +72,9 @@ Open these addresses on the deployed hostname:
 - `/`
 - `/directory`
 - `/directory/huntsville`
+- `/directory/madison`
+- `/infant-childcare`
+- `/affordable-daycare-huntsville`
 - `/sitemap.xml`
 - `/robots.txt`
 - `/auth/register`
@@ -116,7 +119,26 @@ Only publish real programs. Do not invent businesses, reviews, ratings, licensin
 
 If a field is unknown, leave it unconfirmed. Empty search results should stay empty.
 
-## 8. Enable free Cloudflare Web Analytics
+## 8. Add the site to Google Search Console
+
+Search Console is Google’s free tool for seeing whether Google can find and index the site. You do not need a paid SEO product.
+
+1. Open [Google Search Console](https://search.google.com/search-console) and sign in with the Google account that should own the site.
+2. Click **Add property**.
+3. Choose **URL prefix** and enter `https://rocket-city-care-finder.rocketcitycare.workers.dev`.
+4. For verification, choose the **HTML tag** method. Google will show a tag like `<meta name="google-site-verification" content="abc123..." />`.
+5. Copy only the `content` value, not the whole tag.
+6. In Cloudflare, open the Worker → **Settings → Variables and Secrets** and add `PUBLIC_GSC_VERIFICATION` with that value. You can also put it in `.env` for local preview.
+7. Redeploy the Worker so the homepage includes the verification tag.
+8. Return to Search Console and click **Verify**.
+9. After verification, open **Sitemaps**, enter `sitemap.xml`, and submit it.
+10. Use **URL inspection** on the homepage, `/directory/huntsville`, and `/directory/madison`. Click **Test live URL**, then **Request indexing** if Google has not indexed the page yet.
+
+The site emits the verification tag only when `PUBLIC_GSC_VERIFICATION` is set. Leave it blank until Search Console gives you a token.
+
+A longer technical SEO report, including the target-search page map, lives in [SEO_AUDIT.md](./SEO_AUDIT.md).
+
+## 9. Enable free Cloudflare Web Analytics
 
 Cloudflare Web Analytics is free, uses no cookies, and is optional.
 
@@ -130,7 +152,7 @@ When `PUBLIC_CF_ANALYTICS_TOKEN` is set, the site loads Cloudflare’s lightweig
 
 You can also put the token in `.env` for local preview. Leave it blank if you do not want analytics yet.
 
-## 9. Connect a custom domain later
+## 10. Connect a custom domain later
 
 You can launch on the free Workers address first.
 

@@ -9,8 +9,8 @@ const invalid = Boolean(error);
 ---
 <BaseLayout
   meta={{
-    title: 'Contact Rocket City Care Finder',
-    description: 'Contact Rocket City Care Finder with questions about the North Alabama childcare directory, listing reviews, or corrections.',
+    title: 'Contact the Care Finder Team',
+    description: 'Contact Rocket City Care Finder with questions about the North Alabama childcare directory, listing reviews, corrections, or partnership notes.',
     path: '/contact',
   }}
   jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }], Astro.url.origin)}
@@ -18,6 +18,7 @@ const invalid = Boolean(error);
   <section class="page-hero">
     <div class="container grid-2">
       <div>
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span>Contact</span></nav>
         <h1>Contact</h1>
         <p>Send a note about the directory, a listing correction, or a partnership question. Messages are stored for review. Please do not send medical records or other sensitive child information through this form.</p>
       </div>

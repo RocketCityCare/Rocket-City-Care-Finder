@@ -1,20 +1,35 @@
 ---
 import GuidePage from '../components/GuidePage.astro';
+import { getCategories, getCities } from '../lib/data/reference';
 import { listApprovedProviders } from '../lib/data/providers';
 
-const results = await listApprovedProviders({ special_needs: true });
+const [cities, categories, results] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders({ special_needs: true }),
+]);
 ---
 <GuidePage
-  title="Special-needs childcare resources in North Alabama"
-  description="Find North Alabama childcare providers with confirmed special-needs experience, plus practical questions families can ask. No experience is assumed."
+  title="Special-Needs Childcare North AL"
+  description="Find North Alabama childcare with confirmed special-needs experience, plus practical questions families can ask. Experience is never assumed."
   path="/special-needs-childcare"
   heading="Special-needs childcare resources"
-  intro="Every child is different, and no directory can replace a conversation with a provider. This page lists approved programs that have confirmed special-needs experience."
-  guideTitle="Questions worth asking"
-  guide={[
-    'Ask how the program supports the specific needs of your child, including staffing, routines, and communication with therapists or schools.',
-    'Ask whether the provider has experience with your child’s age group and daily care needs. Experience is never assumed from a blank field.',
-    'Alabama early intervention and school services are separate from this directory. Use official state and local resources for eligibility questions.',
+  intro="Every child is different, and no directory can replace a conversation with a provider. This page lists approved programs that have confirmed special-needs experience and gives Huntsville and Madison families questions to ask."
+  sections={[
+    {
+      title: 'Questions worth asking',
+      paragraphs: [
+        'Ask how the program supports the specific needs of your child, including staffing, routines, and communication with therapists or schools. Ask whether the provider has experience with your child’s age group and daily care needs. Experience is never assumed from a blank field.',
+        'Alabama early intervention and school services are separate from this directory. Use official state and local resources for eligibility questions.',
+      ],
+    },
+  ]}
+  faqs={[
+    {
+      question: 'Does a listing here mean a program can meet my child’s needs?',
+      answer:
+        'No. Confirmed special-needs experience is only a starting point. Talk with the provider about your child’s specific needs before you enroll.',
+    },
   ]}
   links={[
     { href: '/directory?special_needs=true', label: 'Special-needs filter' },
@@ -22,6 +37,9 @@ const results = await listApprovedProviders({ special_needs: true });
     { href: '/contact', label: 'Contact us' },
     { href: '/about', label: 'Verification standards' },
   ]}
+  cities={cities.data}
+  categories={categories.data}
+  filters={{ special_needs: true }}
   providers={results.providers}
   configured={results.configured}
   error={results.error}

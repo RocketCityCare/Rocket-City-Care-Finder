@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProviderCard from '../components/ProviderCard.astro';
-import { CARE_TYPE_LINKS, FEATURED_CITY_SLUGS } from '../lib/constants';
+import RelatedGuides from '../components/RelatedGuides.astro';
+import { CARE_TYPE_LINKS, FEATURED_CITY_SLUGS, TARGET_SEARCH_LINKS } from '../lib/constants';
 import { getCities } from '../lib/data/reference';
 import { listFeaturedProviders } from '../lib/data/providers';
 import { websiteJsonLd } from '../lib/seo/jsonld';
@@ -14,8 +15,8 @@ const nearbyCities = cities.data.filter((city) => !FEATURED_CITY_SLUGS.includes(
 
 <BaseLayout
   meta={{
-    title: 'Childcare search for Huntsville, Madison, and North Alabama',
-    description: 'Find childcare in Huntsville, Madison, Harvest, and nearby North Alabama cities. Listings appear only after review, and availability is shown only when confirmed.',
+    title: 'Huntsville & Madison Childcare Search',
+    description: 'Find daycare and childcare in Huntsville, Madison, and North Alabama. Approved listings only, with availability shown only after it is confirmed.',
     path: '/',
   }}
   jsonLd={[websiteJsonLd(Astro.url.origin)]}
@@ -24,8 +25,8 @@ const nearbyCities = cities.data.filter((city) => !FEATURED_CITY_SLUGS.includes(
     <div class="container hero-panel">
       <div>
         <p class="eyebrow">North Alabama family services</p>
-        <h1>Find childcare with honest, confirmed details.</h1>
-        <p>Rocket City Care Finder helps families in Huntsville, Madison, and nearby communities compare local programs. We do not invent ratings, openings, or licensing status.</p>
+        <h1>Find daycare and childcare in Huntsville, Madison, and North Alabama.</h1>
+        <p>Rocket City Care Finder helps local families compare programs with confirmed details. We do not invent ratings, openings, rankings, or licensing status.</p>
       </div>
       <form class="search-bar" action="/directory" method="get">
         <label>
@@ -54,13 +55,23 @@ const nearbyCities = cities.data.filter((city) => !FEATURED_CITY_SLUGS.includes(
 
   <section class="section">
     <div class="container stack">
+      <h2>Start with a local search guide</h2>
+      <p>Each guide below answers a different parent search. The pages include local questions to ask, Alabama licensing or subsidy context, and live approved listings.</p>
+      <div class="pill-row">
+        {TARGET_SEARCH_LINKS.map((link) => <a class="pill" href={link.href}>{link.label}</a>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container stack">
       <h2>Browse by city</h2>
       <div class="pill-row">
-        {featuredCities.map((city) => city && <a class="pill" href={`/directory/${city.slug}`}>{city.name}</a>)}
+        {featuredCities.map((city) => city && <a class="pill" href={`/directory/${city.slug}`}>{city.name} childcare</a>)}
       </div>
       <h3>Nearby North Alabama cities</h3>
       <div class="pill-row">
-        {nearbyCities.map((city) => <a class="pill" href={`/directory/${city.slug}`}>{city.name}</a>)}
+        {nearbyCities.map((city) => <a class="pill" href={`/directory/${city.slug}`}>{city.name} childcare</a>)}
       </div>
     </div>
   </section>
@@ -102,4 +113,6 @@ const nearbyCities = cities.data.filter((city) => !FEATURED_CITY_SLUGS.includes(
       </article>
     </div>
   </section>
+
+  <RelatedGuides currentPath="/" />
 </BaseLayout>

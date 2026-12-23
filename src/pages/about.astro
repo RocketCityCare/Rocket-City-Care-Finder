@@ -1,17 +1,19 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import RelatedGuides from '../components/RelatedGuides.astro';
 import { publicPageJsonLd } from '../lib/seo/jsonld';
 ---
 <BaseLayout
   meta={{
-    title: 'About Rocket City Care Finder',
-    description: 'Rocket City Care Finder helps Huntsville, Madison, and North Alabama families search for childcare with a no-fake-listings standard.',
+    title: 'About Our Childcare Directory',
+    description: 'Rocket City Care Finder helps Huntsville, Madison, and North Alabama families search for childcare with a no-fake-listings standard and confirmed details.',
     path: '/about',
   }}
   jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'About', path: '/about' }], Astro.url.origin)}
 >
   <section class="page-hero">
     <div class="container stack">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span>About</span></nav>
       <h1>About us</h1>
       <p>Rocket City Care Finder is a local directory for families in Huntsville, Madison, Harvest, and nearby North Alabama communities. The goal is simple: make it easier to find childcare without dressing up missing information as fact.</p>
       <article class="card">
@@ -28,4 +30,5 @@ import { publicPageJsonLd } from '../lib/seo/jsonld';
       </article>
     </div>
   </section>
+  <RelatedGuides currentPath="/about" />
 </BaseLayout>
