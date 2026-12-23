@@ -11,6 +11,15 @@
   "observability": {
     "enabled": true
   },
+  "kv_namespaces": [
+    {
+      "binding": "SESSION",
+      "id": "2858244699374ebbb19c50e1f26dc8d9"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
   "vars": {
     // Live Workers hostname. After you connect a custom domain, change this to
     // that domain (for example https://rocketcitycarefinder.com) and redeploy
@@ -18,5 +27,21 @@
     "PUBLIC_SITE_URL": "https://rocket-city-care-finder.rocketcitycare.workers.dev",
     "PUBLIC_SUPABASE_URL": "https://ahgglxrgtrvmqwsoelwf.supabase.co",
     "PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_zriUty6EgaeXQwuqxbRfxg_51PgOqW1"
+  },
+  "previews": {
+    "kv_namespaces": [
+      {
+        "binding": "SESSION",
+        "id": "2858244699374ebbb19c50e1f26dc8d9"
+      }
+    ],
+    "images": {
+      "binding": "IMAGES"
+    },
+    "vars": {
+      "PUBLIC_SITE_URL": "https://rocket-city-care-finder.rocketcitycare.workers.dev",
+      "PUBLIC_SUPABASE_URL": "https://ahgglxrgtrvmqwsoelwf.supabase.co",
+      "PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_zriUty6EgaeXQwuqxbRfxg_51PgOqW1"
+    }
   }
 }
