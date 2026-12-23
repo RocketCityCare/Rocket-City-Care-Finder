@@ -17,5 +17,7 @@ declare namespace App {
     supabase: import('./lib/supabase/server').TypedClient | null;
     user: import('@supabase/supabase-js').User | null;
     profile: import('./lib/supabase/types').Tables<'profiles'> | null;
+    profileRole: import('./lib/supabase/types').Enums<'user_role'> | null;
+    isAdmin: boolean;
   }
 }

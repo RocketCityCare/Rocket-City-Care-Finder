@@ -1,5 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
-import { isDashboardPath, loginPath } from './lib/auth/redirect';
+import { isAdminApiPath, isAdminPath, isDashboardPath, loginPath } from './lib/auth/redirect';
 import { loadAuthContext } from './lib/auth/session';
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -42,10 +42,29 @@ export const onRequest = defineMiddleware(async (context, next) => {
   context.locals.supabase = auth.supabase;
   context.locals.user = auth.user;
   context.locals.profile = auth.profile;
+  context.locals.profileRole = auth.profile?.role ?? null;
+  context.locals.isAdmin = auth.profile?.role === 'admin';
 
-  if (isDashboardPath(context.url.pathname) && !auth.user) {
-    const nextPath = `${context.url.pathname}${context.url.search}`;
+  const pathname = context.url.pathname;
+  const nextPath = `${pathname}${context.url.search}`;
+  const needsAdmin = isAdminPath(pathname) || isAdminApiPath(pathname);
+
+  if ((isDashboardPath(pathname) || needsAdmin) && !auth.user) {
     return applySecurityHeaders(context.redirect(loginPath(nextPath), 302));
+  }
+
+  if (needsAdmin && !context.locals.isAdmin) {
+    if (isAdminApiPath(pathname)) {
+      return applySecurityHeaders(new Response('Access restricted', { status: 403, statusText: 'Forbidden' }));
+    }
+    const restricted = await context.rewrite('/access-restricted');
+    return applySecurityHeaders(
+      new Response(restricted.body, {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: restricted.headers,
+      }),
+    );
   }
 
   const response = await next();

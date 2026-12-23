@@ -1,0 +1,60 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminFlash from '../../components/AdminFlash.astro';
+import { formatDateTime } from '../../lib/format';
+
+const supabase = Astro.locals.supabase;
+if (!supabase || !Astro.locals.user || !Astro.locals.isAdmin) {
+  return Astro.redirect('/auth/login?next=%2Fadmin%2Fmessages');
+}
+
+const saved = Astro.url.searchParams.get('saved');
+const error = Astro.url.searchParams.get('error');
+const { data, error: loadError } = await supabase
+  .from('contact_messages')
+  .select('*')
+  .order('created_at', { ascending: false });
+
+const messages = data ?? [];
+---
+<AdminLayout
+  meta={{
+    title: 'Contact messages',
+    description: 'Read contact form submissions sent to Rocket City Care Finder.',
+    path: '/admin/messages',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Contact messages</h1>
+    <p>Messages arrive from the public contact form. Mark a message reviewed after you have read it.</p>
+  </Fragment>
+
+  <AdminFlash saved={saved} error={error} />
+  {loadError && <p class="error-text" role="alert">Contact messages could not be loaded from the database.</p>}
+
+  {messages.length === 0 ? (
+    <div class="empty-state card">
+      <h2>No messages yet</h2>
+      <p>When someone uses the contact form, the submission appears here for administrator review.</p>
+    </div>
+  ) : (
+    <div class="stack">
+      {messages.map((message) => (
+        <article class:list={['card', 'stack', { 'inquiry-unread': !message.is_read }]}>
+          <div class="listing-heading">
+            <h2>{message.subject}</h2>
+            <span class="badge">{message.is_read ? 'Reviewed' : 'Unread'}</span>
+          </div>
+          <p class="muted">{formatDateTime(message.created_at)}</p>
+          <p><strong>{message.sender_name}</strong> · <a href={`mailto:${message.sender_email}`}>{message.sender_email}</a></p>
+          <p>{message.message}</p>
+          <form method="post" action="/api/admin/messages">
+            <input type="hidden" name="message_id" value={message.id} />
+            <input type="hidden" name="is_read" value={message.is_read ? 'false' : 'true'} />
+            <button class="button secondary" type="submit">{message.is_read ? 'Mark unread' : 'Mark reviewed'}</button>
+          </form>
+        </article>
+      ))}
+    </div>
+  )}
+</AdminLayout>

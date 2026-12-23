@@ -11,6 +11,7 @@ export type ProviderRecord = ProviderRow & {
   photos: PhotoRow[];
   isDevSample?: boolean;
   sampleBanner?: string;
+  isFeatured?: boolean;
 };
 
 export type DirectoryFilters = {

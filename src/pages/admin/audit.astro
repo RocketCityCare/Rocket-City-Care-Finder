@@ -1,0 +1,55 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { actorLabel, asSingle, type AdminProfile } from '../../lib/admin';
+import { formatDateTime } from '../../lib/format';
+
+const supabase = Astro.locals.supabase;
+if (!supabase || !Astro.locals.user || !Astro.locals.isAdmin) {
+  return Astro.redirect('/auth/login?next=%2Fadmin%2Faudit');
+}
+
+const { data, error: loadError } = await supabase
+  .from('admin_audit_log')
+  .select('id, action, target_table, target_id, details, created_at, admin_id, profiles ( id, email, full_name, phone, role )')
+  .order('created_at', { ascending: false });
+
+const entries = data ?? [];
+---
+<AdminLayout
+  meta={{
+    title: 'Administrator audit log',
+    description: 'Read-only history of administrator moderation actions.',
+    path: '/admin/audit',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Audit log</h1>
+    <p>This log is append-only. Administrators can read entries; they cannot edit or delete them from this screen.</p>
+  </Fragment>
+
+  {loadError && <p class="error-text" role="alert">The audit log could not be loaded from the database.</p>}
+
+  {entries.length === 0 ? (
+    <div class="empty-state card">
+      <h2>No audit entries yet</h2>
+      <p>Approving a listing, reviewing a claim, changing a featured placement, or updating a contact message writes a record here.</p>
+    </div>
+  ) : (
+    <div class="stack">
+      {entries.map((entry) => {
+        const actor = asSingle(entry.profiles as AdminProfile | AdminProfile[] | null);
+        return (
+          <article class="card stack">
+            <div class="listing-heading">
+              <h2>{entry.action}</h2>
+              <span class="badge">{formatDateTime(entry.created_at)}</span>
+            </div>
+            <p>Actor: {actorLabel(actor, entry.admin_id)}</p>
+            <p>Target: {entry.target_table} · {entry.target_id}</p>
+            <pre class="audit-details">{JSON.stringify(entry.details, null, 2)}</pre>
+          </article>
+        );
+      })}
+    </div>
+  )}
+</AdminLayout>

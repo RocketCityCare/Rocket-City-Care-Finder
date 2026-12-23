@@ -85,6 +85,24 @@ Confirm that:
 
 In the Cloudflare dashboard, open the Worker, then add your domain under **Custom Domains**. After DNS is active, update `PUBLIC_SITE_URL` to that domain and deploy again so canonical URLs and the sitemap match.
 
+## Promoting Your Account to Admin
+
+Administrator pages such as `/admin` stay closed until your account role is `admin`. New accounts always start as providers.
+
+1. Open `/auth/register` on the live site and create the owner account with your own email and password.
+2. Confirm the email if Supabase asks you to, then sign in once so the profile row exists.
+3. In the Supabase dashboard, open **SQL Editor**.
+4. Find your user id: open **Authentication → Users**, copy the UUID for your email, or run `select id, email, role from public.profiles;`
+5. Run this one-line statement, replacing `YOUR-USER-UUID` with that id:
+
+```sql
+update public.profiles set role = 'admin' where id = 'YOUR-USER-UUID';
+```
+
+6. Sign out and sign back in, then open `/admin`. The **Admin** link appears in the site header only for administrator accounts.
+
+Do not put admin emails, passwords, or the Supabase service role key in website code or `wrangler.jsonc`. Admin reads and changes use the signed-in admin session, and the database still checks `private.is_admin()`.
+
 ## Local production preview
 
 ```bash

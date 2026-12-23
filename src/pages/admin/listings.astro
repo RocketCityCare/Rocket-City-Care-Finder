@@ -1,0 +1,174 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminFlash from '../../components/AdminFlash.astro';
+import { asSingle, flagLabel, listingStatusFilter, type AdminProfile } from '../../lib/admin';
+import { listingStatusLabel } from '../../lib/dashboard';
+import { ageGroupLabel, formatDateTime, hoursTypeLabel } from '../../lib/format';
+import type { Tables } from '../../lib/supabase/types';
+
+const supabase = Astro.locals.supabase;
+if (!supabase || !Astro.locals.user || !Astro.locals.isAdmin) {
+  return Astro.redirect('/auth/login?next=%2Fadmin%2Flistings');
+}
+
+const status = listingStatusFilter(Astro.url.searchParams.get('status'));
+const q = Astro.url.searchParams.get('q')?.trim() ?? '';
+const saved = Astro.url.searchParams.get('saved');
+const error = Astro.url.searchParams.get('error');
+
+let query = supabase
+  .from('providers')
+  .select(`
+    *,
+    cities ( id, name, slug ),
+    provider_categories ( categories ( id, name, slug ) ),
+    owner:profiles!providers_owner_id_fkey ( id, email, full_name, phone, role )
+  `)
+  .order('created_at', { ascending: false });
+
+if (status !== 'all') query = query.eq('status', status);
+
+const { data, error: loadError } = await query;
+const listings = (data ?? []).filter((listing) => {
+  if (!q) return true;
+  const city = asSingle(listing.cities as Tables<'cities'> | Tables<'cities'>[] | null);
+  const haystack = `${listing.name} ${city?.name ?? ''}`.toLowerCase();
+  return haystack.includes(q.toLowerCase());
+});
+
+const tabs = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'archived', label: 'Archived' },
+  { value: 'all', label: 'All' },
+] as const;
+
+function tabHref(value: string): string {
+  const params = new URLSearchParams();
+  params.set('status', value);
+  if (q) params.set('q', q);
+  return `/admin/listings?${params.toString()}`;
+}
+---
+<AdminLayout
+  meta={{
+    title: 'Listing approval queue',
+    description: 'Review, approve, reject, archive, or restore childcare listings.',
+    path: '/admin/listings',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Listing approval queue</h1>
+    <p>Approve only real submitted programs. Rejected listings stay hidden from the public directory.</p>
+  </Fragment>
+
+  <AdminFlash saved={saved} error={error} />
+  {loadError && <p class="error-text" role="alert">Listings could not be loaded from the database.</p>}
+
+  <nav class="dashboard-nav" aria-label="Listing status">
+    {tabs.map((tab) => (
+      <a href={tabHref(tab.value)} aria-current={status === tab.value ? 'page' : undefined}>{tab.label}</a>
+    ))}
+  </nav>
+
+  <form class="form-card card admin-search" method="get" action="/admin/listings">
+    <input type="hidden" name="status" value={status} />
+    <label>
+      Search by business name or city
+      <input type="search" name="q" value={q} maxlength="160" />
+    </label>
+    <button type="submit">Search listings</button>
+  </form>
+
+  {listings.length === 0 ? (
+    <div class="empty-state card">
+      <h2>No listings in this view</h2>
+      <p>When a provider submits a program, it appears here as pending until an administrator reviews it.</p>
+    </div>
+  ) : (
+    <div class="stack">
+      {listings.map((listing) => {
+        const city = asSingle(listing.cities as Tables<'cities'> | Tables<'cities'>[] | null);
+        const owner = asSingle(listing.owner as AdminProfile | AdminProfile[] | null);
+        const categories = (listing.provider_categories ?? [])
+          .map((join) => asSingle(join.categories as { name: string } | { name: string }[] | null))
+          .filter((item): item is { name: string } => Boolean(item));
+        return (
+          <article class="card stack">
+            <div class="listing-heading">
+              <h2>{listing.name}</h2>
+              <span class="badge">{listingStatusLabel(listing.status)}</span>
+            </div>
+            <p class="muted">Submitted {formatDateTime(listing.created_at)}</p>
+            <dl class="admin-details">
+              <div><dt>City</dt><dd>{city?.name ?? 'Not recorded'}</dd></div>
+              <div><dt>Address</dt><dd>{listing.address_line1 ?? 'Not provided'}{listing.zip_code ? `, ${listing.zip_code}` : ''}</dd></div>
+              <div><dt>Phone</dt><dd>{listing.phone ?? 'Not provided'}</dd></div>
+              <div><dt>Email</dt><dd>{listing.email ?? 'Not provided'}</dd></div>
+              <div><dt>Website</dt><dd>{listing.website_url ?? 'Not provided'}</dd></div>
+              <div><dt>Categories</dt><dd>{categories.length > 0 ? categories.map((item) => item.name).join(', ') : 'None recorded'}</dd></div>
+              <div><dt>License</dt><dd>{listing.license_number ?? 'Not provided'}{listing.license_verified ? ' · Verified' : ' · Not verified'}</dd></div>
+              <div><dt>Hours</dt><dd>{listing.hours_text ?? hoursTypeLabel(listing.operating_hours_type) ?? 'Not provided'}</dd></div>
+              <div><dt>Age groups</dt><dd>{listing.age_groups.length > 0 ? listing.age_groups.map(ageGroupLabel).join(', ') : 'Not provided'}</dd></div>
+              <div><dt>Infant care</dt><dd>{flagLabel(listing.offers_infant_care)}</dd></div>
+              <div><dt>Evening care</dt><dd>{flagLabel(listing.offers_evening_care)}</dd></div>
+              <div><dt>Weekend care</dt><dd>{flagLabel(listing.offers_weekend_care)}</dd></div>
+              <div><dt>Part-time care</dt><dd>{flagLabel(listing.offers_part_time)}</dd></div>
+              <div><dt>Subsidy</dt><dd>{flagLabel(listing.accepts_subsidy)}</dd></div>
+              <div><dt>Special-needs experience</dt><dd>{flagLabel(listing.special_needs_experience)}</dd></div>
+              <div><dt>Owner</dt><dd>{owner ? `${owner.full_name ?? 'Unnamed'} · ${owner.email}` : 'No owner linked'}</dd></div>
+              <div><dt>Submitted by</dt><dd>{listing.submitted_by_email ?? 'Not recorded'}</dd></div>
+            </dl>
+            {listing.summary && <p>{listing.summary}</p>}
+            {listing.description && <p>{listing.description}</p>}
+            {listing.rejection_reason && <p class="error-text">Review note: {listing.rejection_reason}</p>}
+
+            <div class="admin-actions">
+              {listing.status !== 'approved' && (
+                <form method="post" action="/api/admin/listings">
+                  <input type="hidden" name="listing_id" value={listing.id} />
+                  <input type="hidden" name="action" value="approve" />
+                  <input type="hidden" name="return_status" value={status} />
+                  <input type="hidden" name="return_q" value={q} />
+                  <button type="submit">Approve</button>
+                </form>
+              )}
+              {listing.status !== 'rejected' && (
+                <form method="post" action="/api/admin/listings" class="stack">
+                  <input type="hidden" name="listing_id" value={listing.id} />
+                  <input type="hidden" name="action" value="reject" />
+                  <input type="hidden" name="return_status" value={status} />
+                  <input type="hidden" name="return_q" value={q} />
+                  <label>
+                    Rejection note
+                    <input name="review_note" maxlength="2000" />
+                  </label>
+                  <button class="button secondary" type="submit">Reject</button>
+                </form>
+              )}
+              {listing.status !== 'archived' && (
+                <form method="post" action="/api/admin/listings">
+                  <input type="hidden" name="listing_id" value={listing.id} />
+                  <input type="hidden" name="action" value="archive" />
+                  <input type="hidden" name="return_status" value={status} />
+                  <input type="hidden" name="return_q" value={q} />
+                  <button class="button secondary" type="submit">Archive</button>
+                </form>
+              )}
+              {listing.status !== 'pending' && (
+                <form method="post" action="/api/admin/listings">
+                  <input type="hidden" name="listing_id" value={listing.id} />
+                  <input type="hidden" name="action" value="restore" />
+                  <input type="hidden" name="return_status" value={status} />
+                  <input type="hidden" name="return_q" value={q} />
+                  <button class="button secondary" type="submit">Restore to pending</button>
+                </form>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  )}
+</AdminLayout>

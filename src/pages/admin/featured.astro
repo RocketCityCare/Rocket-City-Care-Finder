@@ -1,0 +1,142 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminFlash from '../../components/AdminFlash.astro';
+import { asSingle, featuredPlacementLabel, featuredPlacementState } from '../../lib/admin';
+import { formatDateTime, toDatetimeLocalValue } from '../../lib/format';
+import type { Tables } from '../../lib/supabase/types';
+
+const supabase = Astro.locals.supabase;
+if (!supabase || !Astro.locals.user || !Astro.locals.isAdmin) {
+  return Astro.redirect('/auth/login?next=%2Fadmin%2Ffeatured');
+}
+
+const saved = Astro.url.searchParams.get('saved');
+const error = Astro.url.searchParams.get('error');
+const now = new Date();
+const defaultEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+const [{ data: placements, error: loadError }, { data: approved }] = await Promise.all([
+  supabase
+    .from('featured_placements')
+    .select('*, providers ( id, name, slug, status, cities ( name ) )')
+    .order('created_at', { ascending: false }),
+  supabase
+    .from('providers')
+    .select('id, name, cities ( name )')
+    .eq('status', 'approved')
+    .order('name'),
+]);
+
+const rows = placements ?? [];
+const approvedProviders = approved ?? [];
+---
+<AdminLayout
+  meta={{
+    title: 'Featured listing management',
+    description: 'Create and end featured placements for approved childcare listings.',
+    path: '/admin/featured',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Featured listing management</h1>
+    <p>Featured placements are an editorial directory boost. This screen does not collect payment or start a checkout.</p>
+  </Fragment>
+
+  <AdminFlash saved={saved} error={error} />
+  {loadError && <p class="error-text" role="alert">Featured placements could not be loaded from the database.</p>}
+
+  <form class="form-card card stack" method="post" action="/api/admin/featured">
+    <h2>Create a featured placement</h2>
+    <input type="hidden" name="intent" value="create" />
+    {approvedProviders.length === 0 ? (
+      <p>Approve at least one listing before creating a featured placement.</p>
+    ) : (
+      <>
+        <label>
+          Approved provider
+          <select name="provider_id" required>
+            <option value="">Select a listing</option>
+            {approvedProviders.map((provider) => {
+              const city = asSingle(provider.cities as { name: string } | { name: string }[] | null);
+              return <option value={provider.id}>{provider.name}{city?.name ? ` · ${city.name}` : ''}</option>;
+            })}
+          </select>
+        </label>
+        <label>
+          Tier
+          <input name="tier" value="featured" maxlength="40" required />
+        </label>
+        <label>
+          Starts at
+          <input type="datetime-local" name="starts_at" value={toDatetimeLocalValue(now)} required />
+        </label>
+        <label>
+          Ends at
+          <input type="datetime-local" name="ends_at" value={toDatetimeLocalValue(defaultEnd)} required />
+        </label>
+        <label>
+          Active
+          <select name="is_active">
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </select>
+        </label>
+        <label>
+          Notes
+          <textarea name="notes" maxlength="2000"></textarea>
+        </label>
+        <button type="submit">Create featured placement</button>
+      </>
+    )}
+  </form>
+
+  <div class="stack" style="margin-top: 1.5rem;">
+    <h2>Existing placements</h2>
+    {rows.length === 0 ? (
+      <div class="empty-state card">
+        <p>No featured placements have been created yet.</p>
+      </div>
+    ) : (
+      rows.map((placement) => {
+        const listing = asSingle(placement.providers as (Pick<Tables<'providers'>, 'id' | 'name' | 'slug' | 'status'> & { cities: { name: string } | { name: string }[] | null }) | Array<Pick<Tables<'providers'>, 'id' | 'name' | 'slug' | 'status'> & { cities: { name: string } | { name: string }[] | null }> | null);
+        const city = listing ? asSingle(listing.cities) : null;
+        const state = featuredPlacementState(placement);
+        return (
+          <article class="card stack">
+            <div class="listing-heading">
+              <h3>{listing?.name ?? 'Unknown listing'}</h3>
+              <span class="badge gold">{featuredPlacementLabel(state)}</span>
+            </div>
+            <p class="muted">{city?.name ?? 'City not recorded'} · Tier {placement.tier}</p>
+            <p>Starts {formatDateTime(placement.starts_at)}</p>
+            <p>Ends {formatDateTime(placement.ends_at)}</p>
+            {placement.notes && <p>{placement.notes}</p>}
+            <div class="admin-actions">
+              {placement.is_active ? (
+                <form method="post" action="/api/admin/featured">
+                  <input type="hidden" name="intent" value="update" />
+                  <input type="hidden" name="placement_id" value={placement.id} />
+                  <input type="hidden" name="action" value="deactivate" />
+                  <button class="button secondary" type="submit">Mark inactive</button>
+                </form>
+              ) : (
+                <form method="post" action="/api/admin/featured">
+                  <input type="hidden" name="intent" value="update" />
+                  <input type="hidden" name="placement_id" value={placement.id} />
+                  <input type="hidden" name="action" value="activate" />
+                  <button type="submit">Mark active</button>
+                </form>
+              )}
+              <form method="post" action="/api/admin/featured">
+                <input type="hidden" name="intent" value="update" />
+                <input type="hidden" name="placement_id" value={placement.id} />
+                <input type="hidden" name="action" value="end" />
+                <button class="button secondary" type="submit">End placement</button>
+              </form>
+            </div>
+          </article>
+        );
+      })
+    )}
+  </div>
+</AdminLayout>

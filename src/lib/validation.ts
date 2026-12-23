@@ -118,6 +118,40 @@ export const inquiryStatusSchema = z.object({
   is_read: z.enum(['true', 'false']),
 });
 
+export const adminListingActionSchema = z.object({
+  listing_id: z.string().uuid(),
+  action: z.enum(['approve', 'reject', 'archive', 'restore']),
+  review_note: z.string().trim().max(2000).optional().or(z.literal('')),
+  return_status: z.enum(['pending', 'approved', 'rejected', 'archived', 'all']).optional(),
+  return_q: z.string().trim().max(160).optional().or(z.literal('')),
+});
+
+export const adminClaimActionSchema = z.object({
+  claim_id: z.string().uuid(),
+  action: z.enum(['approve', 'reject']),
+  review_note: z.string().trim().max(2000).optional().or(z.literal('')),
+  return_status: z.enum(['pending', 'approved', 'rejected', 'all']).optional(),
+});
+
+export const adminFeaturedCreateSchema = z.object({
+  provider_id: z.string().uuid(),
+  tier: z.string().trim().min(1).max(40).default('featured'),
+  starts_at: z.string().trim().min(1),
+  ends_at: z.string().trim().min(1),
+  is_active: z.enum(['true', 'false']).default('true'),
+  notes: z.string().trim().max(2000).optional().or(z.literal('')),
+});
+
+export const adminFeaturedActionSchema = z.object({
+  placement_id: z.string().uuid(),
+  action: z.enum(['activate', 'deactivate', 'end']),
+});
+
+export const adminMessageActionSchema = z.object({
+  message_id: z.string().uuid(),
+  is_read: z.enum(['true', 'false']),
+});
+
 const MULTI_VALUE_KEYS = new Set(['category_ids', 'age_groups', 'open_age_groups']);
 
 export function formDataToObject(formData: FormData): Record<string, unknown> {

@@ -8,6 +8,7 @@ The live Supabase project is already migrated. This repository contains the publ
 
 - Helps parents browse approved childcare listings with honest empty states
 - Lets providers register, sign in, submit a listing for review, claim an existing approved listing, and manage owned listings from a dashboard
+- Gives administrators a protected dashboard to approve listings, verify claims, manage featured placements, read contact messages, and review the audit log
 - Shows availability, subsidy, and inquiry status only when those details are confirmed
 - Never invents businesses, reviews, ratings, or openings
 

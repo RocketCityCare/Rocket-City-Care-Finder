@@ -1,0 +1,25 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import AdminNav from '../components/AdminNav.astro';
+import type { PageMeta } from '../lib/seo/metadata';
+
+interface Props {
+  meta: PageMeta;
+}
+
+const { meta } = Astro.props;
+---
+<BaseLayout meta={{ ...meta, noindex: true }}>
+  <section class="page-hero dashboard-hero">
+    <div class="container">
+      <p class="eyebrow">Administrator dashboard</p>
+      <AdminNav />
+      <slot name="hero" />
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <slot />
+    </div>
+  </section>
+</BaseLayout>
