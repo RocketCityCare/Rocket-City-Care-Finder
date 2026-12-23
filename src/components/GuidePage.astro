@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DirectoryResults from './DirectoryResults.astro';
+import { breadcrumbJsonLd } from '../lib/seo/jsonld';
+import type { ProviderRecord } from '../lib/data/types';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  heading: string;
+  intro: string;
+  guideTitle: string;
+  guide: string[];
+  links: { href: string; label: string }[];
+  providers: ProviderRecord[];
+  configured: boolean;
+  error: string | null;
+}
+
+const props = Astro.props;
+---
+
+<BaseLayout
+  meta={{ title: props.title, description: props.description, path: props.path }}
+  jsonLd={[breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: props.heading, path: props.path }], Astro.url.origin)]}
+>
+  <section class="page-hero">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span>{props.heading}</span></nav>
+      <h1>{props.heading}</h1>
+      <p>{props.intro}</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container grid-2">
+      <article class="card">
+        <h2>{props.guideTitle}</h2>
+        {props.guide.map((paragraph) => <p>{paragraph}</p>)}
+        <div class="pill-row">
+          {props.links.map((link) => <a class="pill" href={link.href}>{link.label}</a>)}
+        </div>
+      </article>
+      <div class="stack">
+        <h2>Matching approved listings</h2>
+        <DirectoryResults providers={props.providers} configured={props.configured} error={props.error} />
+      </div>
+    </div>
+  </section>
+</BaseLayout>

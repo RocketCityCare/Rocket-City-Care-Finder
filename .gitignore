@@ -1,0 +1,22 @@
+# build
+dist/
+.astro/
+.wrangler/
+
+# deps
+node_modules/
+
+# env / secrets — never commit real values
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# logs / OS
+npm-debug.log*
+.DS_Store
+
+# editor
+.idea/
+.vscode/

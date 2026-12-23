@@ -1,1 +1,80 @@
-# Rocket-City-Care-Finder
+# Rocket City Care Finder
+
+Public website for **Rocket City Care Finder**, a North Alabama childcare directory for families in Huntsville, Madison, and nearby cities.
+
+The live Supabase project is already migrated. This repository contains the public Astro site, Cloudflare hosting config, and the same SQL migrations used to create that database.
+
+## What this site does
+
+- Helps parents browse approved childcare listings with honest empty states
+- Lets providers submit a listing for review or claim an existing approved listing
+- Shows availability, subsidy, and inquiry status only when those details are confirmed
+- Never invents businesses, reviews, ratings, or openings
+
+## Tech stack
+
+- [Astro](https://astro.build/) with server rendering
+- [`@astrojs/cloudflare`](https://docs.astro.build/en/guides/integrations-guide/cloudflare/) and Wrangler
+- Supabase (`@supabase/supabase-js` and `@supabase/ssr`)
+- Zod for form validation
+
+## Local setup
+
+1. Install Node.js 22 or newer.
+2. Install packages:
+
+```bash
+npm install
+```
+
+3. Copy the example environment file and fill in the public Supabase values:
+
+```bash
+cp .env.example .env
+```
+
+Use:
+
+- `PUBLIC_SUPABASE_URL` = `https://ahgglxrgtrvmqwsoelwf.supabase.co`
+- `PUBLIC_SUPABASE_ANON_KEY` = the project's publishable or anon key from the Supabase dashboard
+
+4. Start the local site:
+
+```bash
+npm run dev
+```
+
+If the Supabase variables are missing, pages still render with empty directory results instead of crashing.
+
+## Development sample mode
+
+Filled sample cards are **off** by default. They appear only when both of these are true:
+
+- you are running `astro dev`
+- `PUBLIC_ENABLE_DEV_SAMPLES=true`
+
+Every sample card and profile shows the banner **Development Sample — Not a Real Business**. Production builds never render sample records.
+
+## Useful scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Local Astro development server |
+| `npm run build` | Type-check and build for Cloudflare |
+| `npm run preview:wrangler` | Preview the production Worker locally |
+
+## Database
+
+Migrations live in `supabase/migrations/`:
+
+1. `001_initial_schema.sql`
+2. `002_rls_policies.sql`
+3. `003_storage_bucket.sql`
+4. `004_seed_north_alabama_reference.sql`
+5. `005_public_site_extensions.sql`
+
+The seed files add cities and categories only. They do not add businesses.
+
+## Deployment
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for plain-English Cloudflare steps.

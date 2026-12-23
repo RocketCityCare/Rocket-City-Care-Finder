@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  meta={{
+    title: 'Page not found',
+    description: 'That Rocket City Care Finder page could not be found.',
+    path: '/404',
+    noindex: true,
+  }}
+>
+  <section class="page-hero">
+    <div class="container card">
+      <h1>Page not found</h1>
+      <p>The page you requested is not in the directory. Try the homepage or search approved listings.</p>
+      <p>
+        <a class="button" href="/">Go home</a>
+        <a class="button secondary" href="/directory">Open the directory</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>

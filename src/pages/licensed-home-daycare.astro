@@ -1,0 +1,28 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const results = await listApprovedProviders({ category: 'licensed-home-daycare' });
+---
+<GuidePage
+  title="Licensed home daycare in North Alabama"
+  description="Find licensed home daycare listings in Huntsville, Madison, and nearby cities. License details appear only when provided and verified."
+  path="/licensed-home-daycare"
+  heading="Licensed home daycare"
+  intro="Home daycare can be a good fit for families who want a smaller setting. This page shows approved listings in the Licensed Home Daycare category."
+  guideTitle="Checking a home program"
+  guide={[
+    'Ask the provider for the current license number and confirm it with Alabama DHR. This site shows a license number only when it has been provided, and it marks verification separately.',
+    'Ask about backup care when the provider is sick, holiday closures, and how many children are typically present.',
+    'A listing is not labeled as accepting children unless that status has been confirmed.',
+  ]}
+  links={[
+    { href: '/directory?category=licensed-home-daycare', label: 'Filter the directory' },
+    { href: '/directory?category=in-home-care', label: 'In-home care category' },
+    { href: '/submit', label: 'Submit a home program' },
+    { href: '/about', label: 'Our listing standards' },
+  ]}
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>

@@ -1,0 +1,28 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const results = await listApprovedProviders({ special_needs: true });
+---
+<GuidePage
+  title="Special-needs childcare resources in North Alabama"
+  description="Find North Alabama childcare providers with confirmed special-needs experience, plus practical questions families can ask. No experience is assumed."
+  path="/special-needs-childcare"
+  heading="Special-needs childcare resources"
+  intro="Every child is different, and no directory can replace a conversation with a provider. This page lists approved programs that have confirmed special-needs experience."
+  guideTitle="Questions worth asking"
+  guide={[
+    'Ask how the program supports the specific needs of your child, including staffing, routines, and communication with therapists or schools.',
+    'Ask whether the provider has experience with your child’s age group and daily care needs. Experience is never assumed from a blank field.',
+    'Alabama early intervention and school services are separate from this directory. Use official state and local resources for eligibility questions.',
+  ]}
+  links={[
+    { href: '/directory?special_needs=true', label: 'Special-needs filter' },
+    { href: '/infant-childcare', label: 'Infant childcare' },
+    { href: '/contact', label: 'Contact us' },
+    { href: '/about', label: 'Verification standards' },
+  ]}
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>

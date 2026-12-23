@@ -1,0 +1,28 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const results = await listApprovedProviders({ age_group: 'toddler' });
+---
+<GuidePage
+  title="Toddler childcare in North Alabama"
+  description="Browse toddler childcare in Huntsville, Madison, and nearby cities. Results come from approved listings that include toddler ages."
+  path="/toddler-childcare"
+  heading="Toddler childcare"
+  intro="Toddler programs vary in schedule, group size, and daily rhythm. This page lists approved providers whose age groups include toddlers."
+  guideTitle="What to ask toddler programs"
+  guide={[
+    'Ask how the day is structured, how outdoor time works, and how the program communicates with families.',
+    'Confirm whether part-time schedules are available. A missing answer is shown as not yet confirmed.',
+    'Visit if you can, and use the inquiry form when you want the provider to follow up.',
+  ]}
+  links={[
+    { href: '/directory?age_group=toddler', label: 'Filter the directory' },
+    { href: '/infant-childcare', label: 'Infant childcare' },
+    { href: '/preschool-programs', label: 'Preschool programs' },
+    { href: '/part-time-childcare', label: 'Part-time care' },
+  ]}
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>

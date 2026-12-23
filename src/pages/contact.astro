@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Honeypot from '../components/Honeypot.astro';
+
+const sent = Astro.url.searchParams.get('sent');
+const error = Astro.url.searchParams.get('error');
+---
+<BaseLayout
+  meta={{
+    title: 'Contact Rocket City Care Finder',
+    description: 'Contact Rocket City Care Finder with questions about the North Alabama childcare directory, listing reviews, or corrections.',
+    path: '/contact',
+  }}
+>
+  <section class="page-hero">
+    <div class="container grid-2">
+      <div>
+        <h1>Contact</h1>
+        <p>Send a note about the directory, a listing correction, or a partnership question. Messages are stored for review. Please do not send medical records or other sensitive child information through this form.</p>
+      </div>
+      <form class="form-card card stack" method="post" action="/api/contact">
+        {sent && <p class="success-text">Thank you. Your message was received.</p>}
+        {error && <p class="error-text">The message could not be sent. Check the fields and try again.</p>}
+        <Honeypot />
+        <label>Name <input name="sender_name" required maxlength="120" /></label>
+        <label>Email <input type="email" name="sender_email" required maxlength="254" /></label>
+        <label>Subject <input name="subject" required maxlength="200" /></label>
+        <label>Message <textarea name="message" required maxlength="5000"></textarea></label>
+        <button type="submit">Send message</button>
+      </form>
+    </div>
+  </section>
+</BaseLayout>

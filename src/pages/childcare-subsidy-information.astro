@@ -1,0 +1,28 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const results = await listApprovedProviders({ subsidy: true });
+---
+<GuidePage
+  title="Alabama childcare subsidy information"
+  description="A factual overview of the Alabama DHR Child Care Subsidy Program, plus approved North Alabama listings that confirmed they accept subsidy."
+  path="/childcare-subsidy-information"
+  heading="Childcare subsidy information"
+  intro="Some families pay for care with help from the Alabama Child Care Subsidy Program, administered by the Alabama Department of Human Resources (DHR). This page is a general overview, not an eligibility decision."
+  guideTitle="How the Alabama program generally works"
+  guide={[
+    'DHR’s Child Care Subsidy Program can help eligible families pay for care while parents work, attend school, or participate in approved activities. Eligibility, copays, and approved provider rules are set by DHR and can change.',
+    'Families usually apply through DHR and must use a provider who participates in the subsidy program. A listing on this site is marked as accepting subsidy only after that has been confirmed.',
+    'For current rules, applications, and office contacts, use official Alabama DHR resources. Rocket City Care Finder cannot approve subsidy or guarantee that a provider is enrolled.',
+  ]}
+  links={[
+    { href: '/directory?subsidy=true', label: 'Subsidy-accepting listings' },
+    { href: 'https://dhr.alabama.gov/child-care/', label: 'Alabama DHR child care' },
+    { href: '/infant-childcare', label: 'Infant childcare' },
+    { href: '/contact', label: 'Ask a directory question' },
+  ]}
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>

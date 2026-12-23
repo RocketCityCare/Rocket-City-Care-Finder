@@ -1,0 +1,65 @@
+---
+import type { CategoryRow, CityRow, DirectoryFilters } from '../lib/data/types';
+import { AGE_GROUPS, HOURS_TYPES } from '../lib/constants';
+
+interface Props {
+  cities: CityRow[];
+  categories: CategoryRow[];
+  filters: DirectoryFilters;
+  action?: string;
+}
+
+const { cities, categories, filters, action = '/directory' } = Astro.props;
+---
+
+<form class="card stack" method="get" action={action}>
+  <h2>Filter providers</h2>
+  <label>
+    Keyword
+    <input type="search" name="q" value={filters.q ?? ''} placeholder="Program name or keyword" />
+  </label>
+  <label>
+    City
+    <select name="city">
+      <option value="">All cities</option>
+      {cities.map((city) => (
+        <option value={city.slug} selected={filters.city === city.slug}>{city.name}</option>
+      ))}
+    </select>
+  </label>
+  <label>
+    Childcare type
+    <select name="category">
+      <option value="">All types</option>
+      {categories.map((category) => (
+        <option value={category.slug} selected={filters.category === category.slug}>{category.name}</option>
+      ))}
+    </select>
+  </label>
+  <label>
+    Age group
+    <select name="age_group">
+      <option value="">Any age group</option>
+      {AGE_GROUPS.map((group) => (
+        <option value={group.value} selected={filters.age_group === group.value}>{group.label}</option>
+      ))}
+    </select>
+  </label>
+  <label>
+    Operating hours
+    <select name="hours">
+      <option value="">Any hours</option>
+      {HOURS_TYPES.map((hours) => (
+        <option value={hours.value} selected={filters.hours === hours.value}>{hours.label}</option>
+      ))}
+    </select>
+  </label>
+  <label class="checkbox-row"><input type="checkbox" name="weekend" value="true" checked={Boolean(filters.weekend)} /> Weekend availability</label>
+  <label class="checkbox-row"><input type="checkbox" name="part_time" value="true" checked={Boolean(filters.part_time)} /> Part-time availability</label>
+  <label class="checkbox-row"><input type="checkbox" name="infant_care" value="true" checked={Boolean(filters.infant_care)} /> Infant availability</label>
+  <label class="checkbox-row"><input type="checkbox" name="subsidy" value="true" checked={Boolean(filters.subsidy)} /> Accepts subsidy</label>
+  <label class="checkbox-row"><input type="checkbox" name="special_needs" value="true" checked={Boolean(filters.special_needs)} /> Special-needs experience</label>
+  <label class="checkbox-row"><input type="checkbox" name="accepting_inquiries" value="true" checked={Boolean(filters.accepting_inquiries)} /> Currently accepting inquiries</label>
+  <button type="submit">Apply filters</button>
+  <a class="button secondary" href="/directory">Clear filters</a>
+</form>

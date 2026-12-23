@@ -1,0 +1,25 @@
+---
+import type { ProviderRecord } from '../lib/data/types';
+import { availabilityLabel, formatConfirmedDate } from '../lib/format';
+
+interface Props {
+  provider: ProviderRecord;
+}
+
+const { provider } = Astro.props;
+---
+
+<article class="card">
+  {provider.isDevSample && <p class="sample-banner">{provider.sampleBanner}</p>}
+  <p class="badge">{availabilityLabel(provider.availability, provider.availability_confirmed_at)}</p>
+  {provider.accepting_inquiries ? (
+    <p class="badge gold">Accepting inquiries</p>
+  ) : (
+    <p class="muted">Inquiry status not confirmed</p>
+  )}
+  <h3><a href={`/providers/${provider.slug}`}>{provider.name}</a></h3>
+  <p class="muted">{provider.city?.name ?? 'North Alabama'}{provider.city?.county ? ` · ${provider.city.county}` : ''}</p>
+  {provider.summary && <p>{provider.summary}</p>}
+  <p class="muted">Last confirmed: {formatConfirmedDate(provider.availability_confirmed_at)}</p>
+  <p><a class="button secondary" href={`/providers/${provider.slug}`}>View profile</a></p>
+</article>

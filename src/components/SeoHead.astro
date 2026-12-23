@@ -1,0 +1,28 @@
+---
+import { buildPageMeta, type PageMeta } from '../lib/seo/metadata';
+
+interface Props {
+  meta: PageMeta;
+  jsonLd?: unknown[];
+}
+
+const { meta, jsonLd = [] } = Astro.props;
+const page = buildPageMeta({ ...meta, origin: Astro.url.origin });
+---
+
+<title>{page.title}</title>
+<meta name="description" content={page.description} />
+<link rel="canonical" href={page.canonical} />
+{page.noindex && <meta name="robots" content="noindex,nofollow" />}
+<meta property="og:title" content={page.og.title} />
+<meta property="og:description" content={page.og.description} />
+<meta property="og:url" content={page.og.url} />
+<meta property="og:type" content={page.og.type} />
+<meta property="og:site_name" content={page.og.siteName} />
+<meta property="og:image" content={page.og.image} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={page.og.title} />
+<meta name="twitter:description" content={page.og.description} />
+{jsonLd.map((entry) => (
+  <script type="application/ld+json" set:html={JSON.stringify(entry)} />
+))}

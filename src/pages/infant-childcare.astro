@@ -1,0 +1,28 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const results = await listApprovedProviders({ infant_care: true });
+---
+<GuidePage
+  title="Infant childcare in North Alabama"
+  description="Find infant childcare in Huntsville, Madison, and nearby North Alabama cities. Listings appear only when infant care has been confirmed."
+  path="/infant-childcare"
+  heading="Infant childcare"
+  intro="Infant care is often the hardest search for working families. This page only shows approved providers who have confirmed that they offer infant care."
+  guideTitle="A short parent guide"
+  guide={[
+    'Ask each program about infant ratios, sleep practices, feeding, and how they handle a first week of care. Those details belong in a conversation with the provider.',
+    'If a listing does not show confirmed infant availability, treat openings as unknown. You can request updated availability from the provider profile.',
+    'Alabama licensing questions should be confirmed with the provider and with Alabama DHR. This directory does not guess a license status.',
+  ]}
+  links={[
+    { href: '/directory?infant_care=true', label: 'Filter the directory' },
+    { href: '/toddler-childcare', label: 'Toddler childcare' },
+    { href: '/directory/huntsville', label: 'Huntsville listings' },
+    { href: '/childcare-subsidy-information', label: 'Subsidy information' },
+  ]}
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>

@@ -1,0 +1,142 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Honeypot from '../../components/Honeypot.astro';
+import { getProviderBySlug } from '../../lib/data/providers';
+import { photoPublicUrl } from '../../lib/supabase/server';
+import { ageGroupLabel, availabilityLabel, formatConfirmedDate, hoursTypeLabel, yesNoUnknown } from '../../lib/format';
+import { breadcrumbJsonLd, providerJsonLd } from '../../lib/seo/jsonld';
+
+const slug = Astro.params.slug ?? '';
+const provider = await getProviderBySlug(slug);
+if (!provider) {
+  return new Response(null, { status: 404, statusText: 'Not Found' });
+}
+
+const sent = Astro.url.searchParams.get('sent');
+const error = Astro.url.searchParams.get('error');
+const photos = provider.photos
+  .map((photo) => ({ ...photo, url: photoPublicUrl(photo.storage_path) }))
+  .filter((photo) => photo.url);
+---
+
+<BaseLayout
+  meta={{
+    title: `${provider.name} in ${provider.city?.name ?? 'North Alabama'}`,
+    description: provider.summary ?? `${provider.name} childcare listing for ${provider.city?.name ?? 'North Alabama'}. Availability is shown only when confirmed.`,
+    path: `/providers/${provider.slug}`,
+    noindex: Boolean(provider.isDevSample),
+  }}
+  jsonLd={[
+    breadcrumbJsonLd([
+      { name: 'Home', path: '/' },
+      { name: 'Directory', path: '/directory' },
+      { name: provider.name, path: `/providers/${provider.slug}` },
+    ], Astro.url.origin),
+    providerJsonLd(provider, Astro.url.origin),
+  ]}
+>
+  {provider.isDevSample && <p class="sample-banner">{provider.sampleBanner}</p>}
+  <section class="page-hero">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a> / <a href="/directory">Directory</a> / <span>{provider.name}</span>
+      </nav>
+      <p class="badge">{availabilityLabel(provider.availability, provider.availability_confirmed_at)}</p>
+      <h1>{provider.name}</h1>
+      <p class="muted">{provider.city?.name ?? 'North Alabama'}{provider.city?.county ? ` · ${provider.city.county}` : ''}</p>
+      {provider.summary && <p>{provider.summary}</p>}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container grid-2">
+      <article class="card stack">
+        <h2>Confirmed details</h2>
+        <p><strong>Last confirmed:</strong> {formatConfirmedDate(provider.availability_confirmed_at)}</p>
+        <p><strong>Open age groups:</strong> {provider.open_age_groups.length > 0 ? provider.open_age_groups.map(ageGroupLabel).join(', ') : 'None confirmed'}</p>
+        <p><strong>Age groups accepted:</strong> {provider.age_groups.length > 0 ? provider.age_groups.map(ageGroupLabel).join(', ') : 'Not yet confirmed'}</p>
+        <p><strong>Accepting inquiries:</strong> {provider.accepting_inquiries ? 'Yes, confirmed' : 'Not confirmed'}</p>
+        <p><strong>Hours type:</strong> {hoursTypeLabel(provider.operating_hours_type) ?? 'Not yet confirmed'}</p>
+        <p><strong>Weekend care:</strong> {yesNoUnknown(provider.offers_weekend_care)}</p>
+        <p><strong>Part-time care:</strong> {yesNoUnknown(provider.offers_part_time)}</p>
+        <p><strong>Infant care:</strong> {yesNoUnknown(provider.offers_infant_care)}</p>
+        <p><strong>Subsidy:</strong> {yesNoUnknown(provider.accepts_subsidy)}</p>
+        <p><strong>Special-needs experience:</strong> {yesNoUnknown(provider.special_needs_experience)}</p>
+        {provider.description && <p>{provider.description}</p>}
+      </article>
+
+      <article class="card stack">
+        <h2>Contact and licensing</h2>
+        {provider.address_line1 && <p>{provider.address_line1}{provider.zip_code ? `, ${provider.zip_code}` : ''}</p>}
+        {provider.phone && <p><a href={`tel:${provider.phone}`}>{provider.phone}</a></p>}
+        {provider.email && <p><a href={`mailto:${provider.email}`}>{provider.email}</a></p>}
+        {provider.website_url && <p><a href={provider.website_url} rel="noopener noreferrer">{provider.website_url}</a></p>}
+        {provider.hours_text && <p>{provider.hours_text}</p>}
+        {provider.license_number ? (
+          <p>License number: {provider.license_number}{provider.license_verified ? ' · Verified' : ' · Not yet verified'}</p>
+        ) : (
+          <p>Licensing information has not been provided.</p>
+        )}
+        <p><a href={`/claim?provider=${provider.slug}`}>Claim this listing</a></p>
+      </article>
+    </div>
+  </section>
+
+  {photos.length > 0 && (
+    <section class="section">
+      <div class="container">
+        <h2>Photos</h2>
+        <div class="gallery">
+          {photos.map((photo) => (
+            <img src={photo.url!} alt={photo.alt_text} loading="lazy" decoding="async" width="800" height="600" />
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="container grid-2">
+      <form class="form-card card stack" method="post" action="/api/inquiries">
+        <h2>Parent inquiry</h2>
+        {provider.isDevSample && <p class="notice">This is a development sample. Inquiry submissions are disabled for sample records.</p>}
+        {sent === 'inquiry' && <p class="success-text">Your inquiry was sent.</p>}
+        {error && <p class="error-text">The form could not be submitted. Check the fields and try again.</p>}
+        <Honeypot />
+        <input type="hidden" name="provider_id" value={provider.id} />
+        <input type="hidden" name="provider_slug" value={provider.slug} />
+        <input type="hidden" name="request_type" value="general" />
+        <label>Your name <input name="parent_name" required maxlength="120" disabled={provider.isDevSample} /></label>
+        <label>Email <input type="email" name="parent_email" required maxlength="254" disabled={provider.isDevSample} /></label>
+        <label>Phone <input name="parent_phone" maxlength="40" disabled={provider.isDevSample} /></label>
+        <label>
+          Child age group
+          <select name="child_age_group" disabled={provider.isDevSample}>
+            <option value="">Select if you want</option>
+            <option value="infant">Infant</option>
+            <option value="toddler">Toddler</option>
+            <option value="preschool">Preschool</option>
+            <option value="school_age">School age</option>
+          </select>
+        </label>
+        <label>Desired start date <input type="date" name="desired_start_date" disabled={provider.isDevSample} /></label>
+        <label>Message <textarea name="message" required maxlength="5000" disabled={provider.isDevSample}></textarea></label>
+        <button type="submit" disabled={provider.isDevSample}>Send inquiry</button>
+      </form>
+
+      <form class="form-card card stack" method="post" action="/api/inquiries">
+        <h2>Request updated availability info</h2>
+        <p>Ask the directory team to request a fresh availability update for this listing. This does not change the public status until it is confirmed.</p>
+        {sent === 'availability' && <p class="success-text">Your availability request was sent.</p>}
+        <Honeypot />
+        <input type="hidden" name="provider_id" value={provider.id} />
+        <input type="hidden" name="provider_slug" value={provider.slug} />
+        <input type="hidden" name="request_type" value="availability_update" />
+        <label>Your name <input name="parent_name" required maxlength="120" disabled={provider.isDevSample} /></label>
+        <label>Email <input type="email" name="parent_email" required maxlength="254" disabled={provider.isDevSample} /></label>
+        <label>Message <textarea name="message" required maxlength="5000" disabled={provider.isDevSample}>Please request updated availability information for this listing.</textarea></label>
+        <button type="submit" disabled={provider.isDevSample}>Request updated availability info</button>
+      </form>
+    </div>
+  </section>
+</BaseLayout>

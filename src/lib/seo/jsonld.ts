@@ -1,0 +1,66 @@
+import { SITE_NAME, SITE_TAGLINE } from '../constants';
+import { absoluteUrl } from './metadata';
+import type { ProviderRecord } from '../data/types';
+
+export function websiteJsonLd(origin?: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        name: SITE_NAME,
+        url: absoluteUrl('/', origin),
+        description: SITE_TAGLINE,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${absoluteUrl('/directory', origin)}?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'Organization',
+        name: SITE_NAME,
+        url: absoluteUrl('/', origin),
+        areaServed: 'North Alabama',
+        description:
+          'A local directory helping Huntsville, Madison, and North Alabama families find childcare using confirmed listing details only.',
+      },
+    ],
+  };
+}
+
+export function breadcrumbJsonLd(items: { name: string; path: string }[], origin?: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path, origin),
+    })),
+  };
+}
+
+export function providerJsonLd(provider: ProviderRecord, origin?: string) {
+  const url = absoluteUrl(`/providers/${provider.slug}`, origin);
+  return {
+    '@context': 'https://schema.org',
+    '@type': ['ChildCare', 'LocalBusiness'],
+    name: provider.name,
+    url,
+    description: provider.summary ?? provider.description ?? `${provider.name} listing on ${SITE_NAME}.`,
+    address: provider.address_line1
+      ? {
+          '@type': 'PostalAddress',
+          streetAddress: provider.address_line1,
+          addressLocality: provider.city?.name,
+          addressRegion: provider.city?.state ?? 'AL',
+          postalCode: provider.zip_code ?? undefined,
+          addressCountry: 'US',
+        }
+      : undefined,
+    telephone: provider.phone ?? undefined,
+    email: provider.email ?? undefined,
+  };
+}

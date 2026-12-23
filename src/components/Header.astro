@@ -1,0 +1,52 @@
+---
+const path = Astro.url.pathname;
+const links = [
+  { href: '/directory', label: 'Directory' },
+  { href: '/about', label: 'About' },
+  { href: '/submit', label: 'List a program' },
+  { href: '/contact', label: 'Contact' },
+];
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">RC</span>
+      <span class="brand-text">
+        <strong>Rocket City Care Finder</strong>
+        <span>North Alabama childcare search</span>
+      </span>
+    </a>
+    <nav class="nav-desktop" aria-label="Primary">
+      {links.map((link) => (
+        <a href={link.href} aria-current={path === link.href ? 'page' : undefined}>{link.label}</a>
+      ))}
+      <a class="button" href="/directory">Find care</a>
+    </nav>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" data-menu-toggle>
+      Menu
+    </button>
+  </div>
+  <div class="mobile-drawer" id="mobile-drawer" hidden data-menu-drawer>
+    <nav class="container" aria-label="Mobile">
+      {links.map((link) => (
+        <a href={link.href}>{link.label}</a>
+      ))}
+      <a href="/claim">Claim a listing</a>
+      <a href="/auth/login">Provider sign in</a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector('[data-menu-toggle]');
+  const drawer = document.querySelector('[data-menu-drawer]');
+  if (toggle instanceof HTMLButtonElement && drawer instanceof HTMLElement) {
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!open));
+      drawer.hidden = open;
+      toggle.textContent = open ? 'Menu' : 'Close';
+    });
+  }
+</script>

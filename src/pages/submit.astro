@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Honeypot from '../components/Honeypot.astro';
+import { getCategories, getCities } from '../lib/data/reference';
+import { AGE_GROUPS } from '../lib/constants';
+
+const [cities, categories] = await Promise.all([getCities(), getCategories()]);
+const sent = Astro.url.searchParams.get('sent');
+const error = Astro.url.searchParams.get('error');
+---
+<BaseLayout
+  meta={{
+    title: 'Submit a childcare listing',
+    description: 'Submit a North Alabama childcare program for review. New listings stay hidden until an admin approves them.',
+    path: '/submit',
+  }}
+>
+  <section class="page-hero">
+    <div class="container grid-2">
+      <div class="stack">
+        <h1>Submit a childcare business</h1>
+        <p>Use this form to ask for a new listing. The submission is saved as pending and stays hidden from the public directory until an admin reviews it.</p>
+        <div class="notice">
+          <p>License verification is not automatic. A submitted license number, if you have one, is reviewed later. We will not mark a program as accepting children or inquiries without confirmation.</p>
+        </div>
+      </div>
+      <form class="form-card card stack" method="post" action="/api/providers/submit">
+        {sent && <p class="success-text">Thank you. Your listing was submitted for review and is not public yet.</p>}
+        {error && <p class="error-text">The listing could not be submitted. Check required fields and try again.</p>}
+        <Honeypot />
+        <label>Program name <input name="name" required maxlength="160" /></label>
+        <label>
+          City
+          <select name="city_id" required>
+            <option value="">Select a city</option>
+            {cities.data.map((city) => <option value={city.id}>{city.name}</option>)}
+          </select>
+        </label>
+        <fieldset>
+          <legend>Childcare types</legend>
+          {categories.data.map((category) => (
+            <label class="checkbox-row"><input type="checkbox" name="category_ids" value={category.id} /> {category.name}</label>
+          ))}
+        </fieldset>
+        <fieldset>
+          <legend>Age groups accepted, if known</legend>
+          {AGE_GROUPS.map((group) => (
+            <label class="checkbox-row"><input type="checkbox" name="age_groups" value={group.value} /> {group.label}</label>
+          ))}
+        </fieldset>
+        <label>Short summary <input name="summary" maxlength="280" /></label>
+        <label>Description <textarea name="description" maxlength="5000"></textarea></label>
+        <label>Street address <input name="address_line1" maxlength="200" /></label>
+        <label>ZIP code <input name="zip_code" maxlength="12" /></label>
+        <label>Phone <input name="phone" maxlength="40" /></label>
+        <label>Public email <input type="email" name="email" required maxlength="254" /></label>
+        <label>Website <input type="url" name="website_url" maxlength="300" /></label>
+        <label>Hours <input name="hours_text" maxlength="500" /></label>
+        <label>Your email for review updates <input type="email" name="submitted_by_email" required maxlength="254" /></label>
+        <button type="submit">Submit for review</button>
+      </form>
+    </div>
+  </section>
+</BaseLayout>
