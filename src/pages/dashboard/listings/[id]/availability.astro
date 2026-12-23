@@ -1,0 +1,70 @@
+---
+import DashboardLayout from '../../../../layouts/DashboardLayout.astro';
+import { getOwnedListing, listingStatusLabel } from '../../../../lib/dashboard';
+import { AGE_GROUPS } from '../../../../lib/constants';
+import { availabilityLabel, formatConfirmedDate } from '../../../../lib/format';
+
+const supabase = Astro.locals.supabase;
+const user = Astro.locals.user;
+const listingId = Astro.params.id ?? '';
+if (!supabase || !user) {
+  return Astro.redirect(`/auth/login?next=${encodeURIComponent(`/dashboard/listings/${listingId}/availability`)}`);
+}
+
+const listing = await getOwnedListing(supabase, listingId, user.id);
+if (!listing) {
+  return new Response('Listing not found', { status: 404 });
+}
+
+const saved = Astro.url.searchParams.get('saved');
+const error = Astro.url.searchParams.get('error');
+---
+<DashboardLayout
+  meta={{
+    title: `Confirm availability for ${listing.name}`,
+    description: 'Explicitly confirm openings, waitlist, or full status for a listing you own.',
+    path: `/dashboard/listings/${listing.id}/availability`,
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Confirm availability</h1>
+    <p>{listing.name} · <span class="badge">{listingStatusLabel(listing.status)}</span></p>
+    <p>Availability is published only after you submit this confirmation. Opening this page does not update the last-confirmed time.</p>
+  </Fragment>
+
+  <div class="card stack">
+    <p><strong>Current public label:</strong> {availabilityLabel(listing.availability, listing.availability_confirmed_at)}</p>
+    <p><strong>Last confirmed:</strong> {formatConfirmedDate(listing.availability_confirmed_at)}</p>
+  </div>
+
+  <form class="form-card card stack" method="post" action={`/api/dashboard/listings/${listing.id}/availability`}>
+    {saved && <p class="success-text" role="status">Availability confirmed and saved.</p>}
+    {error && <p class="error-text" role="alert">Availability could not be saved. Try again.</p>}
+    <label>
+      Availability status
+      <select name="availability" required>
+        <option value="openings_now" selected={listing.availability === 'openings_now'}>Openings now</option>
+        <option value="waitlist" selected={listing.availability === 'waitlist'}>Waitlist</option>
+        <option value="full" selected={listing.availability === 'full'}>Currently full</option>
+        <option value="unknown" selected={listing.availability === 'unknown'}>Unknown / not confirmed</option>
+      </select>
+    </label>
+    <fieldset>
+      <legend>Age groups with current openings</legend>
+      {AGE_GROUPS.map((group) => (
+        <label class="checkbox-row">
+          <input type="checkbox" name="open_age_groups" value={group.value} checked={listing.open_age_groups.includes(group.value)} />
+          {group.label}
+        </label>
+      ))}
+    </fieldset>
+    <label>
+      Accepting inquiries
+      <select name="accepting_inquiries" required>
+        <option value="true" selected={listing.accepting_inquiries}>Yes, accepting inquiries</option>
+        <option value="false" selected={!listing.accepting_inquiries}>No, not accepting inquiries</option>
+      </select>
+    </label>
+    <button type="submit">Confirm availability</button>
+  </form>
+</DashboardLayout>

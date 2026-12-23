@@ -11,3 +11,11 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare namespace App {
+  interface Locals {
+    supabase: import('./lib/supabase/server').TypedClient | null;
+    user: import('@supabase/supabase-js').User | null;
+    profile: import('./lib/supabase/types').Tables<'profiles'> | null;
+  }
+}

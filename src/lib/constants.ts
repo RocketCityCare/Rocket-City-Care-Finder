@@ -59,6 +59,7 @@ export const CORE_PATHS = [
   '/submit',
   '/claim',
   '/auth/login',
+  '/auth/register',
 ] as const;
 
 export const CARE_TYPE_LINKS = [

@@ -1,0 +1,59 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import { claimStatusLabel } from '../../lib/dashboard';
+import { formatConfirmedDate } from '../../lib/format';
+
+const supabase = Astro.locals.supabase;
+const user = Astro.locals.user;
+if (!supabase || !user) {
+  return Astro.redirect('/auth/login?next=%2Fdashboard%2Fclaims');
+}
+
+const { data } = await supabase
+  .from('listing_claims')
+  .select('*, providers ( name, slug, status )')
+  .eq('claimant_id', user.id)
+  .order('created_at', { ascending: false });
+
+const claims = data ?? [];
+---
+<DashboardLayout
+  meta={{
+    title: 'My listing claims',
+    description: 'Track listing claims submitted from your provider account.',
+    path: '/dashboard/claims',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>My listing claims</h1>
+    <p>Claims stay pending until an admin reviews them. Ownership is never granted automatically.</p>
+  </Fragment>
+
+  {claims.length === 0 ? (
+    <div class="empty-state card stack">
+      <h2>No claims yet</h2>
+      <p>If your approved program is already in the directory, you can request ownership from the listing page.</p>
+      <a class="button" href="/claim">Claim an Existing Listing</a>
+    </div>
+  ) : (
+    <div class="stack">
+      {claims.map((claim) => {
+        const listing = Array.isArray(claim.providers) ? claim.providers[0] : claim.providers;
+        return (
+          <article class="card stack">
+            <div class="listing-heading">
+              <h2>{listing?.name ?? 'Listing claim'}</h2>
+              <span class="badge">{claimStatusLabel(claim.status)}</span>
+            </div>
+            <p>Submitted {formatConfirmedDate(claim.created_at)}</p>
+            {claim.reviewed_at && <p class="muted">Reviewed {formatConfirmedDate(claim.reviewed_at)}</p>}
+            <p>Business email: {claim.business_email}</p>
+            {listing?.slug && listing.status === 'approved' && (
+              <p><a href={`/providers/${listing.slug}`}>View public listing</a></p>
+            )}
+          </article>
+        );
+      })}
+    </div>
+  )}
+</DashboardLayout>

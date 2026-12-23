@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
-import { createAnonClient, createServiceClient } from '../../../lib/supabase/server';
+import { createAnonClient, createCookieClient, createServiceClient } from '../../../lib/supabase/server';
 import { slugify } from '../../../lib/format';
 import { formDataToObject, honeypotTripped, submitProviderSchema } from '../../../lib/validation';
 
-export const POST: APIRoute = async ({ request, redirect }) => {
+export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => {
   const formData = await request.formData();
   const payload = formDataToObject(formData);
   if (honeypotTripped(payload.company_website)) {
@@ -13,13 +13,15 @@ export const POST: APIRoute = async ({ request, redirect }) => {
   const parsed = submitProviderSchema.safeParse(payload);
   if (!parsed.success) return redirect('/submit?error=1');
 
-  const anon = createAnonClient();
-  if (!anon) return redirect('/submit?error=1');
+  const cookieClient = locals.supabase ?? createCookieClient(request, cookies);
+  const user = locals.user ?? (cookieClient ? (await cookieClient.auth.getUser()).data.user : null);
+  const writer = user && cookieClient ? cookieClient : createAnonClient();
+  if (!writer) return redirect('/submit?error=1');
 
   const id = crypto.randomUUID();
   const slug = `${slugify(parsed.data.name) || 'program'}-${id.slice(0, 8)}`;
 
-  const { error } = await anon.from('providers').insert({
+  const { error } = await writer.from('providers').insert({
     id,
     city_id: parsed.data.city_id,
     name: parsed.data.name,
@@ -36,19 +38,27 @@ export const POST: APIRoute = async ({ request, redirect }) => {
     submitted_by_email: parsed.data.submitted_by_email,
     status: 'pending',
     license_verified: false,
-    owner_id: null,
+    owner_id: user?.id ?? null,
     availability: 'unknown',
     accepting_inquiries: false,
   });
 
   if (error) return redirect('/submit?error=1');
 
-  const writer = createServiceClient() ?? anon;
   const categoryRows = parsed.data.category_ids.map((category_id) => ({
     provider_id: id,
     category_id,
   }));
-  await writer.from('provider_categories').insert(categoryRows);
 
-  return redirect('/submit?sent=1');
+  if (user && cookieClient) {
+    const { error: categoryError } = await cookieClient.from('provider_categories').insert(categoryRows);
+    if (categoryError) return redirect('/submit?error=1');
+  } else {
+    const service = createServiceClient();
+    if (service) {
+      await service.from('provider_categories').insert(categoryRows);
+    }
+  }
+
+  return redirect(user ? '/dashboard?submitted=1' : '/submit?sent=1');
 };

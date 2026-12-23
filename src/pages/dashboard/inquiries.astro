@@ -1,0 +1,70 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import { formatConfirmedDate } from '../../lib/format';
+
+const supabase = Astro.locals.supabase;
+const user = Astro.locals.user;
+if (!supabase || !user) {
+  return Astro.redirect('/auth/login?next=%2Fdashboard%2Finquiries');
+}
+
+const { data } = await supabase
+  .from('parent_inquiries')
+  .select('*, providers ( name, slug )')
+  .order('created_at', { ascending: false });
+
+const inquiries = data ?? [];
+const updated = Astro.url.searchParams.get('updated');
+const error = Astro.url.searchParams.get('error');
+---
+<DashboardLayout
+  meta={{
+    title: 'Parent inquiries',
+    description: 'Review parent inquiries and availability requests for your owned listings.',
+    path: '/dashboard/inquiries',
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Parent inquiries</h1>
+    <p>Messages are shown only for listings you own. Availability requests are labeled separately from general inquiries.</p>
+  </Fragment>
+
+  {updated && <p class="success-text" role="status">Inquiry status updated.</p>}
+  {error && <p class="error-text" role="alert">The inquiry could not be updated.</p>}
+
+  {inquiries.length === 0 ? (
+    <div class="empty-state card">
+      <h2>No inquiries yet</h2>
+      <p>When a parent contacts one of your approved listings, the message will appear here.</p>
+    </div>
+  ) : (
+    <div class="stack">
+      {inquiries.map((inquiry) => {
+        const listing = Array.isArray(inquiry.providers) ? inquiry.providers[0] : inquiry.providers;
+        const isAvailability = inquiry.request_type === 'availability_update';
+        return (
+          <article class={`card stack ${inquiry.is_read ? '' : 'inquiry-unread'}`}>
+            <div class="listing-heading">
+              <h2>{listing?.name ?? 'Owned listing'}</h2>
+              <span class={`badge ${isAvailability ? 'gold' : ''}`}>
+                {isAvailability ? 'Availability update request' : 'General inquiry'}
+              </span>
+            </div>
+            <p class="muted">{formatConfirmedDate(inquiry.created_at)} · {inquiry.is_read ? 'Read' : 'Unread'}</p>
+            <p><strong>{inquiry.parent_name}</strong></p>
+            <p><a href={`mailto:${inquiry.parent_email}`}>{inquiry.parent_email}</a></p>
+            {inquiry.parent_phone && <p><a href={`tel:${inquiry.parent_phone}`}>{inquiry.parent_phone}</a></p>}
+            {inquiry.child_age_group && <p>Child age group: {inquiry.child_age_group.replaceAll('_', ' ')}</p>}
+            {inquiry.desired_start_date && <p>Desired start date: {inquiry.desired_start_date}</p>}
+            <p>{inquiry.message}</p>
+            <form method="post" action="/api/dashboard/inquiries">
+              <input type="hidden" name="inquiry_id" value={inquiry.id} />
+              <input type="hidden" name="is_read" value={inquiry.is_read ? 'false' : 'true'} />
+              <button type="submit">{inquiry.is_read ? 'Mark unread' : 'Mark read'}</button>
+            </form>
+          </article>
+        );
+      })}
+    </div>
+  )}
+</DashboardLayout>

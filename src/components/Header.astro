@@ -1,5 +1,6 @@
 ---
 const path = Astro.url.pathname;
+const user = Astro.locals.user;
 const links = [
   { href: '/directory', label: 'Directory' },
   { href: '/about', label: 'About' },
@@ -21,6 +22,16 @@ const links = [
       {links.map((link) => (
         <a href={link.href} aria-current={path === link.href ? 'page' : undefined}>{link.label}</a>
       ))}
+      {user ? (
+        <>
+          <a href="/dashboard" aria-current={path.startsWith('/dashboard') ? 'page' : undefined}>Dashboard</a>
+          <form method="post" action="/auth/logout">
+            <button class="nav-signout" type="submit">Sign out</button>
+          </form>
+        </>
+      ) : (
+        <a href="/auth/login" aria-current={path === '/auth/login' ? 'page' : undefined}>Provider Login</a>
+      )}
       <a class="button" href="/directory">Find care</a>
     </nav>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" data-menu-toggle>
@@ -33,7 +44,16 @@ const links = [
         <a href={link.href}>{link.label}</a>
       ))}
       <a href="/claim">Claim a listing</a>
-      <a href="/auth/login">Provider sign in</a>
+      {user ? (
+        <>
+          <a href="/dashboard">Dashboard</a>
+          <form method="post" action="/auth/logout">
+            <button class="nav-signout" type="submit">Sign out</button>
+          </form>
+        </>
+      ) : (
+        <a href="/auth/login">Provider Login</a>
+      )}
     </nav>
   </div>
 </header>

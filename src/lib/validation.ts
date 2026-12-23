@@ -54,10 +54,76 @@ export const loginSchema = z.object({
   password: z.string().min(8).max(200),
 });
 
+export const registerSchema = z
+  .object({
+    full_name: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(254),
+    password: z.string().min(8).max(200),
+    confirm_password: z.string().min(8).max(200),
+  })
+  .refine((value) => value.password === value.confirm_password, {
+    message: 'Passwords must match.',
+    path: ['confirm_password'],
+  });
+
+export const resetRequestSchema = z.object({
+  email: z.string().trim().email().max(254),
+});
+
+export const updatePasswordSchema = z
+  .object({
+    password: z.string().min(8).max(200),
+    confirm_password: z.string().min(8).max(200),
+  })
+  .refine((value) => value.password === value.confirm_password, {
+    message: 'Passwords must match.',
+    path: ['confirm_password'],
+  });
+
+const optionalText = (max: number) => z.string().trim().max(max).optional().or(z.literal(''));
+const triState = z.enum(['true', 'false', 'unknown', '']).optional();
+const ageGroup = z.enum(['infant', 'toddler', 'preschool', 'school_age']);
+
+export const listingEditSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  city_id: z.string().uuid(),
+  summary: optionalText(280),
+  description: optionalText(5000),
+  address_line1: optionalText(200),
+  zip_code: optionalText(12),
+  phone: optionalText(40),
+  email: z.string().trim().email().max(254).optional().or(z.literal('')),
+  website_url: z.string().trim().url().max(300).optional().or(z.literal('')),
+  hours_text: optionalText(500),
+  license_number: optionalText(80),
+  operating_hours_type: z.enum(['standard', 'extended', 'evening_weekend', '24_hour', '']).optional(),
+  category_ids: z.array(z.string().uuid()).min(1),
+  age_groups: z.array(ageGroup).default([]),
+  offers_infant_care: triState,
+  offers_evening_care: triState,
+  offers_weekend_care: triState,
+  offers_part_time: triState,
+  accepts_subsidy: triState,
+  special_needs_experience: triState,
+});
+
+export const availabilitySchema = z.object({
+  availability: z.enum(['openings_now', 'waitlist', 'full', 'unknown']),
+  open_age_groups: z.array(ageGroup).default([]),
+  accepting_inquiries: z.enum(['true', 'false']),
+});
+
+export const inquiryStatusSchema = z.object({
+  inquiry_id: z.string().uuid(),
+  is_read: z.enum(['true', 'false']),
+});
+
+const MULTI_VALUE_KEYS = new Set(['category_ids', 'age_groups', 'open_age_groups']);
+
 export function formDataToObject(formData: FormData): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
-    if (key === 'category_ids' || key === 'age_groups') {
+    if (MULTI_VALUE_KEYS.has(key)) {
       const existing = result[key];
       const next = String(value);
       result[key] = Array.isArray(existing) ? [...existing, next] : [next];
@@ -65,7 +131,16 @@ export function formDataToObject(formData: FormData): Record<string, unknown> {
     }
     result[key] = typeof value === 'string' ? value : '';
   }
+  for (const key of MULTI_VALUE_KEYS) {
+    if (!(key in result)) result[key] = [];
+  }
   return result;
+}
+
+export function parseTriState(value: unknown): boolean | null {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return null;
 }
 
 export function honeypotTripped(value: unknown): boolean {

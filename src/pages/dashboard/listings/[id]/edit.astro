@@ -1,0 +1,115 @@
+---
+import DashboardLayout from '../../../../layouts/DashboardLayout.astro';
+import { getOwnedListing, listingStatusLabel } from '../../../../lib/dashboard';
+import { getCategories, getCities } from '../../../../lib/data/reference';
+import { AGE_GROUPS, HOURS_TYPES } from '../../../../lib/constants';
+
+const supabase = Astro.locals.supabase;
+const user = Astro.locals.user;
+const listingId = Astro.params.id ?? '';
+if (!supabase || !user) {
+  return Astro.redirect(`/auth/login?next=${encodeURIComponent(`/dashboard/listings/${listingId}/edit`)}`);
+}
+
+const listing = await getOwnedListing(supabase, listingId, user.id);
+if (!listing) {
+  return new Response('Listing not found', { status: 404 });
+}
+
+const [{ data: categoryRows }, cities, categories] = await Promise.all([
+  supabase.from('provider_categories').select('category_id').eq('provider_id', listing.id),
+  getCities(),
+  getCategories(),
+]);
+const selectedCategories = new Set((categoryRows ?? []).map((row) => row.category_id));
+const saved = Astro.url.searchParams.get('saved');
+const error = Astro.url.searchParams.get('error');
+
+function triValue(value: boolean | null): string {
+  if (value === true) return 'true';
+  if (value === false) return 'false';
+  return 'unknown';
+}
+---
+<DashboardLayout
+  meta={{
+    title: `Edit ${listing.name}`,
+    description: 'Update the business details for a listing you own.',
+    path: `/dashboard/listings/${listing.id}/edit`,
+  }}
+>
+  <Fragment slot="hero">
+    <h1>Edit profile</h1>
+    <p>{listing.name} · <span class="badge">{listingStatusLabel(listing.status)}</span></p>
+    <p>Saving this form does not confirm availability and cannot approve or verify the listing.</p>
+  </Fragment>
+
+  <form class="form-card card stack" method="post" action={`/api/dashboard/listings/${listing.id}/edit`}>
+    {saved && <p class="success-text" role="status">Listing details saved.</p>}
+    {error && <p class="error-text" role="alert">The listing could not be saved. Check required fields and try again.</p>}
+    <label>Program name <input name="name" required maxlength="160" value={listing.name} /></label>
+    <label>
+      City
+      <select name="city_id" required>
+        {cities.data.map((city) => (
+          <option value={city.id} selected={city.id === listing.city_id}>{city.name}</option>
+        ))}
+      </select>
+    </label>
+    <fieldset>
+      <legend>Childcare types</legend>
+      {categories.data.map((category) => (
+        <label class="checkbox-row">
+          <input type="checkbox" name="category_ids" value={category.id} checked={selectedCategories.has(category.id)} />
+          {category.name}
+        </label>
+      ))}
+    </fieldset>
+    <fieldset>
+      <legend>Age groups accepted</legend>
+      {AGE_GROUPS.map((group) => (
+        <label class="checkbox-row">
+          <input type="checkbox" name="age_groups" value={group.value} checked={listing.age_groups.includes(group.value)} />
+          {group.label}
+        </label>
+      ))}
+    </fieldset>
+    <label>Short summary <input name="summary" maxlength="280" value={listing.summary ?? ''} /></label>
+    <label>Description <textarea name="description" maxlength="5000">{listing.description ?? ''}</textarea></label>
+    <label>Street address <input name="address_line1" maxlength="200" value={listing.address_line1 ?? ''} /></label>
+    <label>ZIP code <input name="zip_code" maxlength="12" value={listing.zip_code ?? ''} /></label>
+    <label>Phone <input name="phone" maxlength="40" value={listing.phone ?? ''} /></label>
+    <label>Public email <input type="email" name="email" maxlength="254" value={listing.email ?? ''} /></label>
+    <label>Website <input type="url" name="website_url" maxlength="300" value={listing.website_url ?? ''} /></label>
+    <label>Hours <input name="hours_text" maxlength="500" value={listing.hours_text ?? ''} /></label>
+    <label>
+      Hours type
+      <select name="operating_hours_type">
+        <option value="" selected={!listing.operating_hours_type}>Not yet confirmed</option>
+        {HOURS_TYPES.map((item) => (
+          <option value={item.value} selected={listing.operating_hours_type === item.value}>{item.label}</option>
+        ))}
+      </select>
+    </label>
+    <label>License number <input name="license_number" maxlength="80" value={listing.license_number ?? ''} /></label>
+    <p class="muted">License verification stays with admin review. Current status: {listing.license_verified ? 'Verified' : 'Not yet verified'}.</p>
+    {[
+      ['offers_infant_care', 'Infant care', listing.offers_infant_care],
+      ['offers_evening_care', 'Evening care', listing.offers_evening_care],
+      ['offers_weekend_care', 'Weekend care', listing.offers_weekend_care],
+      ['offers_part_time', 'Part-time care', listing.offers_part_time],
+      ['accepts_subsidy', 'Accepts subsidy', listing.accepts_subsidy],
+      ['special_needs_experience', 'Special-needs experience', listing.special_needs_experience],
+    ].map(([name, label, value]) => (
+      <label>
+        {label}
+        <select name={name as string}>
+          <option value="unknown" selected={triValue(value as boolean | null) === 'unknown'}>Not yet confirmed</option>
+          <option value="true" selected={triValue(value as boolean | null) === 'true'}>Yes</option>
+          <option value="false" selected={triValue(value as boolean | null) === 'false'}>No</option>
+        </select>
+      </label>
+    ))}
+    <button type="submit">Save listing details</button>
+  </form>
+</DashboardLayout>
