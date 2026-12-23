@@ -1,8 +1,18 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import DirectoryResults from './DirectoryResults.astro';
-import { publicPageJsonLd } from '../lib/seo/jsonld';
-import type { ProviderRecord } from '../lib/data/types';
+import FilterForm from './FilterForm.astro';
+import FaqSection from './FaqSection.astro';
+import RelatedGuides from './RelatedGuides.astro';
+import { publicPageJsonLd, type FaqItem } from '../lib/seo/jsonld';
+import type { CategoryRow, CityRow, DirectoryFilters, ProviderRecord } from '../lib/data/types';
+
+interface GuideSection {
+  id?: string;
+  title: string;
+  paragraphs: string[];
+  bullets?: string[];
+}
 
 interface Props {
   title: string;
@@ -10,41 +20,92 @@ interface Props {
   path: string;
   heading: string;
   intro: string;
-  guideTitle: string;
-  guide: string[];
-  links: { href: string; label: string }[];
+  sections: GuideSection[];
+  faqs?: FaqItem[];
+  links?: { href: string; label: string }[];
+  related?: { href: string; label: string }[];
+  breadcrumbs?: { name: string; path: string }[];
   providers: ProviderRecord[];
   configured: boolean;
   error: string | null;
+  cities?: CityRow[];
+  categories?: CategoryRow[];
+  filters?: DirectoryFilters;
+  filterAction?: string;
+  resultsHeading?: string;
 }
 
 const props = Astro.props;
+const faqs = props.faqs ?? [];
+const breadcrumbs = props.breadcrumbs ?? [
+  { name: 'Home', path: '/' },
+  { name: props.heading, path: props.path },
+];
+const showFilters = Boolean(props.cities && props.categories && props.filters);
 ---
 
 <BaseLayout
   meta={{ title: props.title, description: props.description, path: props.path }}
-  jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: props.heading, path: props.path }], Astro.url.origin)}
+  jsonLd={publicPageJsonLd(breadcrumbs, Astro.url.origin, faqs)}
 >
   <section class="page-hero">
     <div class="container">
-      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span>{props.heading}</span></nav>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        {breadcrumbs.map((item, index) => (
+          <>
+            {index > 0 && <span aria-hidden="true">/</span>}
+            {index === breadcrumbs.length - 1 ? <span>{item.name}</span> : <a href={item.path}>{item.name}</a>}
+          </>
+        ))}
+      </nav>
       <h1>{props.heading}</h1>
       <p>{props.intro}</p>
-    </div>
-  </section>
-  <section class="section">
-    <div class="container grid-2">
-      <article class="card">
-        <h2>{props.guideTitle}</h2>
-        {props.guide.map((paragraph) => <p>{paragraph}</p>)}
+      {props.links && props.links.length > 0 && (
         <div class="pill-row">
           {props.links.map((link) => <a class="pill" href={link.href}>{link.label}</a>)}
         </div>
-      </article>
-      <div class="stack">
-        <h2>Matching approved listings</h2>
-        <DirectoryResults providers={props.providers} configured={props.configured} error={props.error} />
-      </div>
+      )}
     </div>
   </section>
+
+  {props.sections.map((section) => (
+    <section class="section" id={section.id}>
+      <div class="container">
+        <article class="card stack">
+          <h2>{section.title}</h2>
+          {section.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+          {section.bullets && section.bullets.length > 0 && (
+            <ul class="checklist">
+              {section.bullets.map((item) => <li>{item}</li>)}
+            </ul>
+          )}
+        </article>
+      </div>
+    </section>
+  ))}
+
+  <FaqSection faqs={faqs} />
+
+  <section class="section">
+    <div class="container stack">
+      <h2>{props.resultsHeading ?? 'Matching approved listings'}</h2>
+      <p class="muted">Only approved listings appear here. If a field has not been confirmed, it will not match a “yes” filter. Empty results stay empty.</p>
+      {showFilters ? (
+        <div class="filter-layout">
+          <FilterForm
+            cities={props.cities!}
+            categories={props.categories!}
+            filters={props.filters!}
+            action={props.filterAction ?? '/directory'}
+            clearHref={props.path}
+          />
+          <DirectoryResults providers={props.providers} configured={props.configured} error={props.error} />
+        </div>
+      ) : (
+        <DirectoryResults providers={props.providers} configured={props.configured} error={props.error} />
+      )}
+    </div>
+  </section>
+
+  <RelatedGuides currentPath={props.path} extra={props.related} />
 </BaseLayout>

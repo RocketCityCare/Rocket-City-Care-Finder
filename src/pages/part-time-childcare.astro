@@ -1,27 +1,70 @@
 ---
 import GuidePage from '../components/GuidePage.astro';
+import { getCategories, getCities } from '../lib/data/reference';
 import { listApprovedProviders } from '../lib/data/providers';
 
-const results = await listApprovedProviders({ part_time: true });
+const [cities, categories, results] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders({ part_time: true }),
+]);
 ---
 <GuidePage
-  title="Part-time childcare in North Alabama"
-  description="Find part-time childcare in Huntsville, Madison, and nearby North Alabama cities from approved listings that confirmed part-time availability."
+  title="Part-Time Daycare Huntsville AL"
+  description="Find part-time daycare in Huntsville and Madison County, including 2–3 day, half-day, and Mother’s Day Out options. Confirmed part-time listings only."
   path="/part-time-childcare"
-  heading="Part-time childcare"
-  intro="Some families need two or three days a week, or a shorter daily schedule. This page lists approved providers who have confirmed part-time care."
-  guideTitle="Using part-time care well"
-  guide={[
-    'Ask which days are available and whether the schedule can change during the school year.',
-    'Confirm tuition for part-time enrollment directly with the provider. This directory does not publish guessed prices.',
-    'If part-time status is unknown, the listing will not appear in this filter.',
+  heading="Part-time daycare in Huntsville and Madison County"
+  intro="Some families need two or three days a week, a half-day preschool schedule, or a Mother’s Day Out arrangement. This page is for Huntsville and Madison County part-time searches and lists approved providers who have confirmed part-time care."
+  sections={[
+    {
+      title: 'Part-time, half-day, and Mother’s Day Out are not the same',
+      paragraphs: [
+        'Part-time can mean fewer days, shorter hours, or both. A Mother’s Day Out program is often a short weekday schedule for younger children. A half-day preschool may end at noon and still leave a working parent without afternoon care.',
+        'Ask each Huntsville or Madison program which days are open, whether the schedule can change during the school year, and whether part-time children share a room with full-time children.',
+      ],
+    },
+    {
+      title: 'Questions for Huntsville and Madison County families',
+      paragraphs: [
+        'Part-time tuition is not always a simple fraction of the full-time rate. Confirm the fee schedule with the provider. This directory does not publish guessed prices.',
+      ],
+      bullets: [
+        'Which days are available, and is there a minimum number of days?',
+        'Can you add a day later if your work schedule changes?',
+        'Does the program offer half-day hours, and what is the pickup time?',
+        'How are Madison City Schools or Huntsville City Schools closure days handled?',
+        'Is part-time care available for infants, or only for preschool ages?',
+      ],
+    },
+  ]}
+  faqs={[
+    {
+      question: 'Where can I find part-time daycare in Huntsville?',
+      answer:
+        'Use this part-time page and the part-time directory filter. A listing appears only after part-time care has been confirmed.',
+    },
+    {
+      question: 'Is Mother’s Day Out listed separately?',
+      answer:
+        'Not as its own thin page. Ask programs whether they offer a short weekday schedule, then confirm days, hours, and tuition directly.',
+    },
+    {
+      question: 'Can I combine part-time care with preschool in Madison?',
+      answer:
+        'Sometimes. Read the Madison preschool guide, then ask whether a half-day preschool schedule can be paired with wraparound care.',
+    },
   ]}
   links={[
     { href: '/directory?part_time=true', label: 'Part-time filter' },
     { href: '/preschool-programs', label: 'Preschool programs' },
+    { href: '/preschool-madison-al', label: 'Preschool in Madison' },
+    { href: '/directory/huntsville', label: 'Huntsville daycare' },
     { href: '/evening-weekend-childcare', label: 'Evening and weekend care' },
-    { href: '/directory/harvest', label: 'Harvest listings' },
   ]}
+  cities={cities.data}
+  categories={categories.data}
+  filters={{ part_time: true }}
+  resultsHeading="Approved listings with confirmed part-time care"
   providers={results.providers}
   configured={results.configured}
   error={results.error}

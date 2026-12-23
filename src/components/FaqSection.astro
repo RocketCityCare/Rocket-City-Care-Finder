@@ -1,0 +1,26 @@
+---
+import type { FaqItem } from '../lib/seo/jsonld';
+
+interface Props {
+  faqs: FaqItem[];
+  heading?: string;
+}
+
+const { faqs, heading = 'Frequently asked questions' } = Astro.props;
+---
+
+{faqs.length > 0 && (
+  <section class="section faq-section">
+    <div class="container stack">
+      <h2>{heading}</h2>
+      <div class="faq-list">
+        {faqs.map((faq) => (
+          <details class="card faq-item">
+            <summary>{faq.question}</summary>
+            <p>{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+)}

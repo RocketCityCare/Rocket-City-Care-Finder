@@ -24,6 +24,15 @@ export function getSiteUrl(fallbackOrigin?: string): string {
   return 'https://rocket-city-care-finder.rocketcitycare.workers.dev';
 }
 
+export function getGoogleSiteVerification(): string | undefined {
+  const token = getEnv('PUBLIC_GSC_VERIFICATION')?.trim();
+  if (!token) return undefined;
+  // Search Console HTML-tag tokens are public, but reject unexpected characters
+  // before writing them into a meta tag.
+  if (!/^[A-Za-z0-9_-]{8,128}$/.test(token)) return undefined;
+  return token;
+}
+
 export function getCloudflareAnalyticsToken(): string | undefined {
   const token = getEnv('PUBLIC_CF_ANALYTICS_TOKEN')?.trim();
   if (!token) return undefined;

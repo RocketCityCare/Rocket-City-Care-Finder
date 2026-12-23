@@ -1,0 +1,24 @@
+---
+import { RELATED_GUIDE_LINKS } from '../lib/constants';
+
+interface Props {
+  currentPath: string;
+  extra?: { href: string; label: string }[];
+}
+
+const { currentPath, extra = [] } = Astro.props;
+const links = [...extra, ...RELATED_GUIDE_LINKS].filter((link, index, all) => {
+  const href = link.href.split('#')[0];
+  return href !== currentPath && all.findIndex((item) => item.href === link.href) === index;
+});
+---
+
+<section class="section">
+  <div class="container stack">
+    <h2>Related North Alabama childcare guides</h2>
+    <p>These guides stay focused on one search. Use them to compare Huntsville, Madison, and nearby care types without opening duplicate city pages.</p>
+    <div class="pill-row">
+      {links.map((link) => <a class="pill" href={link.href}>{link.label}</a>)}
+    </div>
+  </div>
+</section>

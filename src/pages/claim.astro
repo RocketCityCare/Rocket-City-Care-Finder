@@ -14,8 +14,8 @@ const invalid = Boolean(error);
 ---
 <BaseLayout
   meta={{
-    title: 'Claim a childcare listing',
-    description: 'Claim an approved Rocket City Care Finder listing after you sign in. Claims are reviewed before ownership changes.',
+    title: 'Claim a Childcare Listing',
+    description: 'Claim an approved Rocket City Care Finder listing after you sign in. Claims are reviewed before ownership changes, and sample records cannot be claimed.',
     path: '/claim',
   }}
   jsonLd={publicPageJsonLd([{ name: 'Home', path: '/' }, { name: 'Claim a listing', path: '/claim' }], Astro.url.origin)}
@@ -23,6 +23,7 @@ const invalid = Boolean(error);
   <section class="page-hero">
     <div class="container grid-2">
       <div class="stack">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span>Claim a listing</span></nav>
         <h1>Claim a business listing</h1>
         <p>If your approved program is already listed, you can request ownership. You must sign in first. Claims are stored for review and are never approved automatically.</p>
         {provider && <p>Claiming: <strong>{provider.name}</strong></p>}

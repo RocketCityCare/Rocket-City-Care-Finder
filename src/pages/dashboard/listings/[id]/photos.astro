@@ -67,7 +67,7 @@ const errorMessage =
     <div class="gallery photo-manager">
       {photos.map((photo) => (
         <article class="card stack">
-          {photo.url && <img src={photo.url} alt={photo.alt_text} />}
+          {photo.url && <img src={photo.url} alt={photo.alt_text?.trim() || `Photo of ${listing.name}`} loading="lazy" decoding="async" width="800" height="600" />}
           <p>{photo.alt_text}</p>
           {photo.is_primary && <p class="badge gold">Cover photo</p>}
           {!photo.is_primary && (

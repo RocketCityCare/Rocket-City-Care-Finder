@@ -1,5 +1,5 @@
 ---
-import { CARE_TYPE_LINKS } from '../lib/constants';
+import { CARE_TYPE_LINKS, TARGET_SEARCH_LINKS } from '../lib/constants';
 ---
 
 <footer class="site-footer">
@@ -7,6 +7,15 @@ import { CARE_TYPE_LINKS } from '../lib/constants';
     <div>
       <h2>Rocket City Care Finder</h2>
       <p>A local directory for Huntsville, Madison, and nearby North Alabama families. Listings stay unpublished until they are reviewed. Availability is shown only after it is confirmed.</p>
+      <p><a href="/directory/huntsville">Daycare in Huntsville, AL</a></p>
+      <p><a href="/directory/madison">Daycare in Madison, AL</a></p>
+      <p><a href="/directory">Full North Alabama directory</a></p>
+    </div>
+    <div>
+      <h2>Parent search guides</h2>
+      {TARGET_SEARCH_LINKS.map((link) => (
+        <p><a href={link.href}>{link.label}</a></p>
+      ))}
     </div>
     <div>
       <h2>Explore care</h2>
@@ -18,6 +27,7 @@ import { CARE_TYPE_LINKS } from '../lib/constants';
       <h2>For providers</h2>
       <p><a href="/submit">Submit a listing</a></p>
       <p><a href="/claim">Claim a listing</a></p>
+      <p><a href="/about">About our listing standards</a></p>
       <p><a href="/auth/login">Provider Login</a></p>
       <p><a href="/auth/register">Create a provider account</a></p>
       <p><a href="/contact">Contact</a></p>

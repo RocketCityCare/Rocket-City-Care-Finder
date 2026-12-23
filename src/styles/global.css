@@ -276,6 +276,12 @@ textarea {
   box-shadow: var(--shadow);
 }
 
+.empty-state p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .hero-panel {
   padding: 1.5rem;
   display: grid;
@@ -452,6 +458,33 @@ button[type='submit'] {
   gap: 1.5rem;
 }
 
+.checklist {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+}
+
+.checklist li {
+  margin: 0 0 0.45rem;
+}
+
+.faq-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.faq-item summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--forest);
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+}
+
+.faq-item p {
+  margin: 0.75rem 0 0;
+}
+
 .site-footer h2 {
   color: #f3e6c4;
   font-size: 1.1rem;
@@ -567,7 +600,7 @@ textarea[aria-invalid='true'] {
   }
 
   .footer-grid {
-    grid-template-columns: 1.4fr 1fr 1fr;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr;
   }
 
   .hero-panel {

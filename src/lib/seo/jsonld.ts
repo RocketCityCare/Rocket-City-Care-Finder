@@ -2,6 +2,11 @@ import { SITE_NAME, SITE_TAGLINE } from '../constants';
 import { absoluteUrl } from './metadata';
 import type { ProviderRecord } from '../data/types';
 
+export type FaqItem = {
+  question: string;
+  answer: string;
+};
+
 export function websiteJsonLd(origin?: string) {
   return {
     '@context': 'https://schema.org',
@@ -21,7 +26,11 @@ export function websiteJsonLd(origin?: string) {
         '@type': 'Organization',
         name: SITE_NAME,
         url: absoluteUrl('/', origin),
-        areaServed: 'North Alabama',
+        areaServed: [
+          { '@type': 'City', name: 'Huntsville', containedInPlace: { '@type': 'State', name: 'Alabama' } },
+          { '@type': 'City', name: 'Madison', containedInPlace: { '@type': 'State', name: 'Alabama' } },
+          { '@type': 'AdministrativeArea', name: 'North Alabama' },
+        ],
         description:
           'A local directory helping Huntsville, Madison, and North Alabama families find childcare using confirmed listing details only.',
       },
@@ -42,11 +51,29 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[], origin
   };
 }
 
+export function faqJsonLd(faqs: FaqItem[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
+    })),
+  };
+}
+
 export function publicPageJsonLd(
   breadcrumbs: { name: string; path: string }[],
   origin?: string,
+  faqs: FaqItem[] = [],
 ) {
-  return [websiteJsonLd(origin), breadcrumbJsonLd(breadcrumbs, origin)];
+  const blocks: unknown[] = [websiteJsonLd(origin), breadcrumbJsonLd(breadcrumbs, origin)];
+  if (faqs.length > 0) blocks.push(faqJsonLd(faqs));
+  return blocks;
 }
 
 export function providerJsonLd(provider: ProviderRecord, origin?: string) {
@@ -56,16 +83,18 @@ export function providerJsonLd(provider: ProviderRecord, origin?: string) {
     '@type': ['ChildCare', 'LocalBusiness'],
     name: provider.name,
     url,
-    description: provider.summary ?? provider.description ?? `${provider.name} listing on ${SITE_NAME}.`,
   };
 
-  if (provider.address_line1) {
+  const description = provider.summary ?? provider.description;
+  if (description) data.description = description;
+
+  if (provider.address_line1 || provider.city?.name) {
     data.address = {
       '@type': 'PostalAddress',
-      streetAddress: provider.address_line1,
-      addressLocality: provider.city?.name,
+      ...(provider.address_line1 ? { streetAddress: provider.address_line1 } : {}),
+      ...(provider.city?.name ? { addressLocality: provider.city.name } : {}),
       addressRegion: provider.city?.state ?? 'AL',
-      postalCode: provider.zip_code ?? undefined,
+      ...(provider.zip_code ? { postalCode: provider.zip_code } : {}),
       addressCountry: 'US',
     };
   }

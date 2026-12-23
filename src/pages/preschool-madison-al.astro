@@ -1,0 +1,80 @@
+---
+import GuidePage from '../components/GuidePage.astro';
+import { FIRST_CLASS_PRE_K_URL } from '../lib/constants';
+import { getCategories, getCities } from '../lib/data/reference';
+import { listApprovedProviders } from '../lib/data/providers';
+
+const [cities, categories, results] = await Promise.all([
+  getCities(),
+  getCategories(),
+  listApprovedProviders({ city: 'madison', age_group: 'preschool' }),
+]);
+---
+<GuidePage
+  title="Preschool Programs in Madison AL"
+  description="Find preschool in Madison, AL. Compare First Class Pre-K, Madison City Schools readiness, kindergarten questions, and approved Madison preschool listings."
+  path="/preschool-madison-al"
+  heading="Preschool in Madison, AL"
+  intro="Preschool in Madison can mean a dedicated preschool, a daycare classroom, a home program, or Alabama First Class Pre-K. This page is Madison-specific: school-readiness questions, local calendar notes, and approved Madison listings that include preschool ages."
+  sections={[
+    {
+      title: 'Alabama First Class Pre-K and other Madison options',
+      paragraphs: [
+        'Alabama First Class Pre-K is a voluntary statewide program with its own application process. It is not the same as every private preschool classroom. Confirm current classroom locations and eligibility with official Alabama sources.',
+        'Private preschools, daycare preschool rooms, and licensed home programs can also serve preschool ages. Ask what a typical day includes, whether the schedule is half-day or full-day, and how the program talks with families.',
+      ],
+    },
+    {
+      title: 'Madison City Schools and kindergarten readiness',
+      paragraphs: [
+        'Madison City Schools publishes kindergarten enrollment and calendar information separately from this directory. If your child will enter kindergarten next year, ask preschool programs how they handle the transition, including letters, numbers, self-help skills, and classroom routines.',
+        'This site does not rate curriculum quality or invent readiness scores. Ask the provider for current classroom details.',
+      ],
+    },
+    {
+      title: 'Questions to ask a Madison preschool',
+      paragraphs: [
+        'Tour at the hour you would actually use the program, especially if you also commute on Highway 72 or County Line Road.',
+      ],
+      bullets: [
+        'Is the schedule half-day, school-day, or full-day care?',
+        'How does the program handle Madison City Schools closure days if you need wraparound care?',
+        'What is the staff-to-child ratio in the preschool room?',
+        'How are outdoor time, rest, and meals handled?',
+        'What should a child be able to do independently before kindergarten, according to this program?',
+        'Are part-time days available? Confirm tuition directly with the provider.',
+      ],
+    },
+  ]}
+  faqs={[
+    {
+      question: 'Where should I start a preschool search in Madison, AL?',
+      answer:
+        'Use this Madison preschool page for local questions and approved listings, then compare First Class Pre-K information from official Alabama sources and the broader North Alabama preschool guide.',
+    },
+    {
+      question: 'Is First Class Pre-K the same as daycare?',
+      answer:
+        'No. First Class Pre-K is a separate voluntary program. Some families still need wraparound daycare before or after a preschool day. Ask each program what hours it actually covers.',
+    },
+    {
+      question: 'Does this page rank the best Madison preschools?',
+      answer:
+        'No. Rocket City Care Finder does not publish rankings, ratings, or invented reviews.',
+    },
+  ]}
+  links={[
+    { href: '/directory?city=madison&age_group=preschool', label: 'Madison preschool filter' },
+    { href: '/preschool-programs', label: 'North Alabama preschool guide' },
+    { href: '/directory/madison', label: 'Daycare in Madison, AL' },
+    { href: FIRST_CLASS_PRE_K_URL, label: 'Alabama First Class Pre-K' },
+    { href: '/part-time-childcare', label: 'Part-time childcare' },
+  ]}
+  cities={cities.data}
+  categories={categories.data}
+  filters={{ city: 'madison', age_group: 'preschool' }}
+  resultsHeading="Approved Madison listings that include preschool ages"
+  providers={results.providers}
+  configured={results.configured}
+  error={results.error}
+/>
