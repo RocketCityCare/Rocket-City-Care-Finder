@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import FilterForm from '../../components/FilterForm.astro';
 import DirectoryResults from '../../components/DirectoryResults.astro';
+import ProviderMap from '../../components/ProviderMap.astro';
 import RelatedGuides from '../../components/RelatedGuides.astro';
 import { getCategories, getCities } from '../../lib/data/reference';
 import { listApprovedProviders, parseDirectoryFilters } from '../../lib/data/providers';
@@ -44,6 +45,7 @@ const [cities, categories, results] = await Promise.all([
       <FilterForm cities={cities.data} categories={categories.data} filters={filters} />
       <div class="stack">
         <p class="muted">{results.providers.length} listing{results.providers.length === 1 ? '' : 's'} shown</p>
+        <ProviderMap providers={results.providers} mode="directory" title="North Alabama childcare map" />
         <DirectoryResults providers={results.providers} configured={results.configured} error={results.error} />
       </div>
     </div>

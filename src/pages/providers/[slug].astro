@@ -6,6 +6,7 @@ import { photoPublicUrl } from '../../lib/supabase/server';
 import { safeHttpUrl } from '../../lib/security';
 import { ageGroupLabel, availabilityLabel, formatConfirmedDate, hoursTypeLabel, yesNoUnknown } from '../../lib/format';
 import RelatedGuides from '../../components/RelatedGuides.astro';
+import ProviderMap from '../../components/ProviderMap.astro';
 import { breadcrumbJsonLd, providerJsonLd, websiteJsonLd } from '../../lib/seo/jsonld';
 
 const slug = Astro.params.slug ?? '';
@@ -23,7 +24,7 @@ const cityName = provider.city?.name ?? 'North Alabama';
 const safeWebsiteUrl = safeHttpUrl(provider.website_url);
 const cityPath = provider.city?.slug ? `/directory/${provider.city.slug}` : '/directory';
 const profileDescription = provider.summary
-  ? `${provider.summary} Availability for this ${cityName} listing is shown only when confirmed.`
+  ? `${provider.name} in ${cityName}: ${provider.summary} Availability is shown only when confirmed.`
   : `${provider.name} childcare listing in ${cityName}. Availability, licensing, and inquiry status appear only when those details have been confirmed.`;
 const breadcrumbs = [
   { name: 'Home', path: '/' },
@@ -107,6 +108,14 @@ const breadcrumbs = [
       </article>
     </div>
   </section>
+
+  {typeof provider.latitude === 'number' && typeof provider.longitude === 'number' && (
+    <section class="section">
+      <div class="container">
+        <ProviderMap providers={[provider]} mode="single" title={`Location of ${provider.name}`} />
+      </div>
+    </section>
+  )}
 
   {photos.length > 0 && (
     <section class="section">

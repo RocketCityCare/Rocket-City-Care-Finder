@@ -1,0 +1,122 @@
+---
+import type { ProviderRecord } from '../lib/data/types';
+import { availabilityLabel } from '../lib/format';
+import { safeJsonLd } from '../lib/security';
+import type { MapConfigPayload, MapMarkerPayload } from '../lib/map/initProviderMap';
+
+interface Props {
+  providers: ProviderRecord[];
+  mode?: 'directory' | 'single';
+  title?: string;
+  totalCount?: number;
+}
+
+const {
+  providers,
+  mode = 'directory',
+  title = mode === 'single' ? 'Program location' : 'Childcare map',
+  totalCount,
+} = Astro.props;
+
+const total = totalCount ?? providers.length;
+
+const markers: MapMarkerPayload[] = providers
+  .filter(
+    (p): p is ProviderRecord & { latitude: number; longitude: number } =>
+      typeof p.latitude === 'number' &&
+      typeof p.longitude === 'number' &&
+      Number.isFinite(p.latitude) &&
+      Number.isFinite(p.longitude),
+  )
+  .map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    city: p.city?.name ?? 'North Alabama',
+    category: p.categories[0]?.name ?? null,
+    availabilityLabel: availabilityLabel(p.availability, p.availability_confirmed_at),
+    isFeatured: Boolean(p.isFeatured),
+    isPremium: Boolean(p.isPremium),
+    badgeLabel: p.badgeLabel ?? null,
+    latitude: p.latitude,
+    longitude: p.longitude,
+  }));
+
+const payload: MapConfigPayload = { mode, markers };
+const singleMarker = mode === 'single' && markers.length === 1 ? markers[0] : null;
+const osmHref = singleMarker
+  ? `https://www.openstreetmap.org/?mlat=${singleMarker.latitude}&mlon=${singleMarker.longitude}#map=16/${singleMarker.latitude}/${singleMarker.longitude}`
+  : null;
+const hasFeatured = markers.some((m) => m.isFeatured || m.isPremium);
+const mapId = `rccf-map-${mode}`;
+---
+
+<section class="card rccf-map-card" data-rccf-map aria-label={title}>
+  <div class="rccf-map-header">
+    <div class="rccf-map-heading">
+      <h2 class="rccf-map-title">{title}</h2>
+      {mode === 'directory' ? (
+        <p class="rccf-map-count muted">
+          Showing {markers.length} of {total} listing{total === 1 ? '' : 's'} on map
+        </p>
+      ) : (
+        <p class="rccf-map-count muted">
+          Approximate street location from public licensing records
+        </p>
+      )}
+    </div>
+    <div class="rccf-map-controls">
+      {mode === 'directory' && (
+        <div class="rccf-map-legend" aria-label="Map marker legend">
+          <span class="rccf-map-legend__item">
+            <span class="rccf-map-legend__dot rccf-map-legend__dot--standard" aria-hidden="true"></span>
+            Standard
+          </span>
+          {hasFeatured && (
+            <span class="rccf-map-legend__item">
+              <span class="rccf-map-legend__dot rccf-map-legend__dot--featured" aria-hidden="true"></span>
+              Featured / Premium
+            </span>
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        class="rccf-map-toggle"
+        data-rccf-map-toggle
+        aria-expanded="true"
+        aria-controls={mapId}
+      >
+        Hide map
+      </button>
+    </div>
+  </div>
+
+  <div class="rccf-map-body" id={mapId} data-rccf-map-body>
+    <div
+      class:list={['rccf-map-canvas', mode === 'single' ? 'rccf-map-canvas--single' : 'rccf-map-canvas--directory']}
+      data-rccf-map-canvas
+      role="region"
+      aria-label={`Interactive OpenStreetMap showing ${markers.length} childcare location${markers.length === 1 ? '' : 's'}`}
+    >
+      <noscript>
+        <p class="rccf-map-noscript muted">
+          Enable JavaScript to view the interactive OpenStreetMap childcare map. All {total} listing{total === 1 ? '' : 's'} remain browsable below.
+        </p>
+      </noscript>
+    </div>
+    {osmHref && (
+      <div class="rccf-map-footer">
+        <a href={osmHref} target="_blank" rel="noopener noreferrer" class="rccf-map-osm-link">
+          Open in OpenStreetMap &rarr;
+        </a>
+      </div>
+    )}
+  </div>
+
+  <script type="application/json" data-rccf-map-data set:html={safeJsonLd(payload)} />
+</section>
+
+<script>
+  import { initAllProviderMaps } from '../lib/map/initProviderMap';
+  initAllProviderMaps();
+</script>
