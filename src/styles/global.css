@@ -993,6 +993,22 @@ textarea[aria-invalid='true'] {
 .rccf-map-popup__title {
   color: var(--forest-deep);
   font-size: 0.96rem;
+  overflow-wrap: anywhere;
+}
+
+.leaflet-popup-content {
+  margin: 12px 16px;
+}
+
+.rccf-map-canvas .leaflet-popup-content {
+  max-width: min(240px, calc(100vw - 8.5rem)) !important;
+  min-width: 0 !important;
+}
+
+@media (max-width: 640px) {
+  .rccf-map-canvas .leaflet-popup-content {
+    max-width: min(200px, calc(100vw - 8.5rem)) !important;
+  }
 }
 
 .rccf-map-popup__meta,

@@ -157,6 +157,9 @@ function mountProviderMap(root: HTMLElement): void {
   }).addTo(map);
 
   const bounds = L.latLngBounds([]);
+  const canvasWidth = canvasEl.clientWidth || 320;
+  const popupMaxWidth = Math.max(140, Math.min(240, canvasWidth - 108));
+  const popupMinWidth = Math.min(160, popupMaxWidth);
 
   for (const item of markers) {
     const isHighlighted = Boolean(item.isFeatured || item.isPremium);
@@ -166,8 +169,10 @@ function mountProviderMap(root: HTMLElement): void {
       zIndexOffset: isHighlighted ? 500 : 0,
     });
     leafletMarker.bindPopup(buildPopupElement(item, mode), {
-      maxWidth: 260,
-      minWidth: 190,
+      maxWidth: popupMaxWidth,
+      minWidth: popupMinWidth,
+      autoPanPaddingTopLeft: L.point(52, 16),
+      autoPanPaddingBottomRight: L.point(16, 16),
     });
     leafletMarker.addTo(map);
     bounds.extend([item.latitude, item.longitude]);
@@ -191,12 +196,14 @@ function mountProviderMap(root: HTMLElement): void {
         toggleBtn.setAttribute('aria-expanded', 'true');
         toggleBtn.textContent = 'Hide map';
         requestAnimationFrame(() => {
+          map.closePopup();
           map.invalidateSize();
           if (markers.length > 1) {
             map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
           }
         });
       } else {
+        map.closePopup();
         bodyEl.setAttribute('hidden', '');
         toggleBtn.setAttribute('aria-expanded', 'false');
         toggleBtn.textContent = 'Show map';
