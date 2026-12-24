@@ -610,8 +610,10 @@ export type Database = {
           email: string | null
           hours_text: string | null
           id: string
+          latitude: number | null
           license_number: string | null
           license_verified: boolean
+          longitude: number | null
           name: string
           offers_evening_care: boolean | null
           offers_infant_care: boolean | null
@@ -646,8 +648,10 @@ export type Database = {
           email?: string | null
           hours_text?: string | null
           id?: string
+          latitude?: number | null
           license_number?: string | null
           license_verified?: boolean
+          longitude?: number | null
           name: string
           offers_evening_care?: boolean | null
           offers_infant_care?: boolean | null
@@ -681,8 +685,10 @@ export type Database = {
           email?: string | null
           hours_text?: string | null
           id?: string
+          latitude?: number | null
           license_number?: string | null
           license_verified?: boolean
+          longitude?: number | null
           name?: string
           offers_evening_care?: boolean | null
           offers_infant_care?: boolean | null

@@ -38,6 +38,8 @@ const samples: ProviderRecord[] = [
     accepting_inquiries: false,
     open_age_groups: [],
     availability_confirmed_at: null,
+    latitude: null,
+    longitude: null,
     operating_hours_type: 'standard',
     city: {
       id: 'dev-city-huntsville',
@@ -95,6 +97,8 @@ const samples: ProviderRecord[] = [
     accepting_inquiries: false,
     open_age_groups: [],
     availability_confirmed_at: '2026-01-15T00:00:00.000Z',
+    latitude: null,
+    longitude: null,
     operating_hours_type: 'evening_weekend',
     city: {
       id: 'dev-city-madison',
